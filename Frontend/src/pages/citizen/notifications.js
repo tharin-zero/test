@@ -1,0 +1,74 @@
+import { notificationsApi } from "../../api/notifications.api.js";
+import { escapeHtml } from "../../utils/dom.js";
+import { showToast } from "../../components/feedback/toast.js";
+
+let notifications = [];
+let preferences = null;
+const date = value => {
+  const parsed = new Date(value);
+  return Number.isNaN(parsed.getTime()) ? "Unknown date" : parsed.toLocaleString();
+};
+function renderNotifications() {
+  if (!notifications.length) return '<p class="empty-state">You do not have any notifications yet.</p>';
+  return `<ul class="notification-list">${notifications.map(item => `<li class="notification-item ${item.isRead ? "" : "notification-item--unread"}">
+    <div class="request-card__top"><strong>${escapeHtml(item.title)}</strong>${item.isRead ? "" : '<span class="status-pill">New</span>'}</div>
+    <p>${escapeHtml(item.message)}</p><small>${escapeHtml(date(item.createdAt))}</small></li>`).join("")}</ul>`;
+}
+export function render() {
+  return `<section class="page-heading"><h1>Notifications</h1><p>Updates about your assistance requests and account.</p></section>
+    <section class="panel"><h2>Recent notifications</h2><div id="notification-items"><p class="muted">Loading notifications…</p></div></section>
+    <section class="panel"><h2>Notification preferences</h2><p class="muted">Choose how the platform may contact you.</p>
+      <form id="preferences-form">
+        <label class="check-field"><input type="checkbox" name="emailEnabled"> <span>Email notifications</span></label>
+        <label class="check-field"><input type="checkbox" name="smsEnabled"> <span>SMS notifications</span></label>
+        <div id="preferences-error" role="alert"></div><button class="button" type="submit" disabled>Save preferences</button>
+      </form>
+    </section>
+    <section class="panel"><h2>Phone number</h2><p class="muted">Use international E.164 format, for example +94771234567.</p>
+      <form id="phone-form"><label class="form-field"><span>Phone number</span><input name="phoneNumber" type="tel" inputmode="tel" placeholder="+94771234567" pattern="\\+[1-9][0-9]{7,14}"></label>
+      <div id="phone-error" role="alert"></div><button class="button" type="submit" disabled>Save phone number</button></form>
+    </section>`;
+}
+export async function init() {
+  const prefForm = document.querySelector("#preferences-form");
+  const phoneForm = document.querySelector("#phone-form");
+  const prefButton = prefForm.querySelector("button");
+  const phoneButton = phoneForm.querySelector("button");
+  try {
+    const [list, prefs] = await Promise.all([notificationsApi.getMine(), notificationsApi.getPreferences()]);
+    notifications = Array.isArray(list) ? list : [];
+    preferences = prefs;
+    document.querySelector("#notification-items").innerHTML = renderNotifications();
+    prefForm.elements.emailEnabled.checked = Boolean(prefs.emailEnabled);
+    prefForm.elements.smsEnabled.checked = Boolean(prefs.smsEnabled);
+    phoneForm.elements.phoneNumber.value = prefs.phoneNumber || "";
+    prefButton.disabled = false;
+    phoneButton.disabled = false;
+  } catch (error) {
+    document.querySelector("#notification-items").innerHTML = `<div class="error-message">${escapeHtml(error.message)}</div>`;
+    document.querySelector("#preferences-error").innerHTML = `<p class="muted">Preference settings could not be loaded.</p>`;
+  }
+  prefForm.addEventListener("submit", async event => {
+    event.preventDefault();
+    prefButton.disabled = true;
+    const dto = { emailEnabled: prefForm.elements.emailEnabled.checked, smsEnabled: prefForm.elements.smsEnabled.checked };
+    try {
+      preferences = await notificationsApi.updatePreferences(dto);
+      showToast("Notification preferences saved.", "success");
+    } catch (error) {
+      document.querySelector("#preferences-error").innerHTML = `<div class="error-message">${escapeHtml(error.message)}</div>`;
+    } finally { prefButton.disabled = false; }
+  });
+  phoneForm.addEventListener("submit", async event => {
+    event.preventDefault();
+    phoneButton.disabled = true;
+    const value = phoneForm.elements.phoneNumber.value.trim();
+    try {
+      preferences = await notificationsApi.updatePhone({ phoneNumber: value || null });
+      showToast("Phone number saved.", "success");
+    } catch (error) {
+      document.querySelector("#phone-error").innerHTML = `<div class="error-message">${escapeHtml(error.message)}</div>`;
+    } finally { phoneButton.disabled = false; }
+  });
+}
+export function destroy() { notifications = []; preferences = null; }
