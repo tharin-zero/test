@@ -3,7 +3,10 @@ name: Project verification
 on:
   push:
     branches:
-      - frontend-foundation-complete
+      - "**"
+  pull_request:
+    branches:
+      - main
   workflow_dispatch:
 
 permissions:
@@ -73,4 +76,5 @@ jobs:
         run: dotnet test HumanitarianPlatform.slnx --configuration Release --no-restore
 
       - name: Build backend
+        if: always()
         run: dotnet build HumanitarianPlatform.slnx --configuration Release --no-restore
