@@ -4,8 +4,6 @@ on:
   push:
     branches:
       - frontend-foundation-complete
-    paths:
-      - '.github/workflows/package-project.yml'
   workflow_dispatch:
 
 permissions:
