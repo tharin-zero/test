@@ -94,7 +94,6 @@ jobs:
           ASPNETCORE_URLS: "http://127.0.0.1:5080"
           ASPNETCORE_ENVIRONMENT: "Production"
           ASPNETCORE_CONTENTROOT: "${{ github.workspace }}/src/Api"
-          ConnectionStrings__DefaultConnection: "Server=localhost,1433;Database=HumanitarianPlatformTests;User Id=sa;Password=${{ env.HUMANITARIAN_TEST_CONNECTION }};TrustServerCertificate=True;Encrypt=True"
         run: |
           export ConnectionStrings__DefaultConnection="$HUMANITARIAN_TEST_CONNECTION"
           dotnet src/Api/bin/Release/net11.0/Api.dll >/tmp/humanitarian-api.log 2>&1 &
