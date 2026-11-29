@@ -4,15 +4,12 @@ set -euo pipefail
 BASE_URL="http://127.0.0.1:5080"
 
 for attempt in $(seq 1 60); do
-  if curl --silent --fail "$BASE_URL/api/crisisevents" -o /tmp/crises.json; then
+  STATUS=$(curl --silent --output /tmp/readiness.json --write-out '%{http_code}' "$BASE_URL/api/requests/mine" || true)
+  if [ "$STATUS" = "401" ]; then
     break
   fi
   sleep 2
 done
-
-jq -e 'type == "array" and any(.[]; .id == "22222222-2222-2222-2222-222222222222")' /tmp/crises.json
-
-STATUS=$(curl --silent --output /tmp/unauthorized.json --write-out '%{http_code}' "$BASE_URL/api/requests/mine")
 test "$STATUS" = "401"
 
 CORS_STATUS=$(curl --silent --output /dev/null --write-out '%{http_code}' --request OPTIONS "$BASE_URL/api/crisisevents" --header 'Origin: http://localhost:5173' --header 'Access-Control-Request-Method: GET' --header 'Access-Control-Request-Headers: authorization,content-type')
@@ -27,6 +24,9 @@ LOGIN_STATUS=$(curl --silent --output /tmp/login.json --write-out '%{http_code}'
 test "$LOGIN_STATUS" = "200"
 TOKEN=$(jq -r '.token' /tmp/login.json)
 AUTH_HEADER="Authorization: Bearer $TOKEN"
+
+curl --silent --show-error --fail "$BASE_URL/api/crisisevents" --header "$AUTH_HEADER" -o /tmp/crises.json
+jq -e 'type == "array" and any(.[]; .id == "22222222-2222-2222-2222-222222222222")' /tmp/crises.json
 
 curl --silent --show-error --fail "$BASE_URL/api/requests/mine" --header "$AUTH_HEADER" -o /tmp/my-requests-before.json
 jq -e 'type == "array" and length == 0' /tmp/my-requests-before.json
