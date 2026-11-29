@@ -175,7 +175,7 @@ test('citizen request API sends the verified create DTO through the central clie
   const expected = {
     title: 'Need drinking water',
     description: 'Several families need clean water.',
-    aidNeeded: 1,
+    aidNeeded: 'Water',
     peopleAffected: 12,
     latitude: 7.2088,
     longitude: 79.8358,
