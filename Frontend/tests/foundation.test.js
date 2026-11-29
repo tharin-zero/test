@@ -210,3 +210,57 @@ test('citizen request API uses the owned-request and detail routes', async () =>
     'http://localhost:5080/api/requests/request-123'
   ]);
 });
+
+
+test('notification API uses authenticated endpoints and exact preference payloads', async () => {
+  signIn('Citizen');
+  const { notificationsApi } = await import('../src/api/notifications.api.js');
+  const calls = [];
+  globalThis.fetch = async (url, options) => {
+    calls.push({ url, method: options.method, body: options.body ? JSON.parse(options.body) : null });
+    return new Response(JSON.stringify({ emailEnabled: true, smsEnabled: false, hasPhoneNumber: true }), {
+      status: 200, headers: { 'Content-Type': 'application/json' }
+    });
+  };
+  await notificationsApi.getMine();
+  await notificationsApi.getPreferences();
+  await notificationsApi.updatePreferences({ emailEnabled: true, smsEnabled: false });
+  await notificationsApi.updatePhone({ phoneNumber: '+94771234567' });
+  assert.deepEqual(calls.map(x => [x.url, x.method]), [
+    ['http://localhost:5080/api/notifications/mine', 'GET'],
+    ['http://localhost:5080/api/notifications/preferences', 'GET'],
+    ['http://localhost:5080/api/notifications/preferences', 'PUT'],
+    ['http://localhost:5080/api/notifications/phone', 'PUT']
+  ]);
+  assert.deepEqual(calls[2].body, { emailEnabled: true, smsEnabled: false });
+  assert.deepEqual(calls[3].body, { phoneNumber: '+94771234567' });
+});
+
+test('dynamic citizen request route loads the owned request detail page', async () => {
+  signIn('Citizen');
+  const requestId = '123e4567-e89b-12d3-a456-426614174000';
+  globalThis.fetch = async url => {
+    assert.equal(url, `http://localhost:5080/api/requests/${requestId}`);
+    return new Response(JSON.stringify({
+      id: requestId, title: 'Water support', description: 'Need clean water',
+      aidNeeded: 'Water', peopleAffected: 4, urgency: 'High', status: 'Submitted',
+      latitude: 7.2, longitude: 79.8, createdAt: new Date().toISOString()
+    }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+  };
+  const outlet = { innerHTML: '' };
+  const router = createRouter({ outlet });
+  window.location.hash = `#/citizen/requests/${requestId}`;
+  await router.navigate();
+  assert.match(outlet.innerHTML, /Water support/);
+  await router.destroy();
+});
+
+test('authenticated users are redirected away from login and registration', async () => {
+  signIn('Citizen');
+  const outlet = { innerHTML: '' };
+  const router = createRouter({ outlet });
+  window.location.hash = '#/login';
+  await router.navigate();
+  assert.equal(window.location.hash, '/citizen/dashboard');
+  await router.destroy();
+});
