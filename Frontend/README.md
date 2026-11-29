@@ -487,7 +487,7 @@ The Phase 2 citizen workflow is implemented on top of the shared Phase 1 router,
 - Request submission uses `POST /api/requests` with the backend's `CreateAssistanceRequestDto` fields: title, description, aidNeeded, peopleAffected, latitude, longitude, and crisisEventID.
 - The active crisis selector is populated from authenticated `GET /api/crisisevents`. A request cannot be submitted from the form when there are no active crises.
 - Request history uses `GET /api/requests/mine`.
-- Request detail uses `GET /api/requests/{id}`, and allocation information uses `GET /api/requests/{id}/allocations`.
+- Request detail uses `GET /api/requests/{id}`. The allocations endpoint is Coordinator/Admin-only in the supplied backend, so it is deliberately not called from the Citizen Portal.
 - Recent notifications use `GET /api/notifications/mine`. Notification preferences and phone-number endpoints exist in the backend, but are not exposed as citizen UI in this phase.
 
 ### Backend boundaries
@@ -495,7 +495,7 @@ The Phase 2 citizen workflow is implemented on top of the shared Phase 1 router,
 - Citizen pages are protected by the existing Citizen-only route declarations. The API continues to enforce ownership and role permissions independently.
 - The backend has no current-user profile read/update endpoint in this repository snapshot, so profile editing is intentionally not implemented.
 - The backend request DTO requires an active crisis ID and latitude/longitude. The form therefore asks the citizen to select an active crisis and enter coordinates. It does not guess a location or add a map/geolocation dependency.
-- Allocation data is shown as returned by the existing endpoint. The citizen cannot create allocations or change request status.
+- Allocation listing and allocation creation are restricted to Coordinator/Admin by the backend policy. The Citizen Portal does not call those endpoints or expose allocation controls.
 - The backend returns enum values as strings through its configured JSON enum converter. The aid-needed selector uses the backend ResourceCategory order: Food, Water, Medicine, Clothing, Shelter, Hygiene, Other.
 
 ### Phase 2 verification
