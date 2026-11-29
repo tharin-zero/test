@@ -116,3 +116,10 @@ See `PHASE-9-INSTRUCTIONS.md` for operational reporting endpoints, secure reques
 
 ## Phase 3 — Notification delivery and preferences
 See `PHASE-3-NOTIFICATIONS-INSTRUCTIONS.md` for the combined Phase 3.1 and 3.3 implementation, configuration, migration order, and verification steps.
+
+
+## Automated verification
+
+The `.github/workflows/project-verification.yml` workflow runs on pushes to the `frontend-foundation-complete` branch and can also be started manually from GitHub Actions. It runs the frontend Node test suite and Vite production build, then restores, tests, and builds the .NET solution. The backend test job starts a disposable SQL Server container for the SQL Server concurrency tests. No production database or production credentials are used.
+
+To view results, open the repository's **Actions** tab and select **Project verification**. Live HTTP/API integration testing is a separate step and is not performed by this workflow.
