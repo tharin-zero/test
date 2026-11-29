@@ -10,6 +10,7 @@ export function render() {
     <section id="request-detail" class="panel"><p class="muted">Loading request details…</p></section>`;
 }
 export async function init(params = {}) {
+  if (typeof document === "undefined") return;
   const host = document.querySelector("#request-detail");
   if (!params.id || !/^[0-9a-f-]{36}$/i.test(params.id)) {
     host.innerHTML = '<div class="error-message">The request ID is invalid.</div>';
