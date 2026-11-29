@@ -34,7 +34,7 @@ function renderNotifications() {
   if (!notifications.length) return '<p class="muted">No notifications yet.</p>';
   return `<ul class="notification-list">${notifications.slice(0, 5).map((item) => `<li><strong>${escapeHtml(item.title)}</strong><p>${escapeHtml(item.message)}</p><small>${date(item.createdAt)}</small></li>`).join("")}</ul>`;
 }
-function renderDetail(item, allocations = []) {
+function renderDetail(item) {
   return `<section class="detail-panel"><div class="request-card__top"><h2>${escapeHtml(item.title)}</h2><button type="button" class="button button--secondary" data-close-detail>Close</button></div>
     <p>${escapeHtml(item.description)}</p><dl class="detail-grid">
       <div><dt>Status</dt><dd>${escapeHtml(item.status)}</dd></div><div><dt>Urgency</dt><dd>${escapeHtml(item.urgency)}</dd></div>
@@ -42,7 +42,7 @@ function renderDetail(item, allocations = []) {
       <div><dt>Latitude</dt><dd>${escapeHtml(item.latitude)}</dd></div><div><dt>Longitude</dt><dd>${escapeHtml(item.longitude)}</dd></div>
       <div><dt>Submitted</dt><dd>${date(item.createdAt)}</dd></div>
     </dl>
-    <h3>Allocations</h3>${allocations.length ? `<ul>${allocations.map((a) => `<li>${escapeHtml(JSON.stringify(a))}</li>`).join("")}</ul>` : '<p class="muted">No allocations have been recorded for this request.</p>'}
+    <p class="muted">Allocation records are restricted to coordinators and administrators in the current backend.</p>
   </section>`;
 }
 
@@ -126,11 +126,8 @@ export async function init() {
     const detailHost = document.querySelector("#request-detail");
     detailHost.innerHTML = '<div class="loader">Loading request details…</div>';
     try {
-      const [item, allocations] = await Promise.all([
-        requestsApi.getById(selectedRequestId),
-        requestsApi.getAllocations(selectedRequestId).catch(() => [])
-      ]);
-      detailHost.innerHTML = renderDetail(item, Array.isArray(allocations) ? allocations : []);
+      const item = await requestsApi.getById(selectedRequestId);
+      detailHost.innerHTML = renderDetail(item);
       detailHost.scrollIntoView({ behavior: "smooth", block: "start" });
     } catch (exception) {
       detailHost.innerHTML = `<div class="error-message">${escapeHtml(exception.message)}</div>`;
