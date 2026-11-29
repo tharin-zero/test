@@ -54,15 +54,18 @@ export function createRouter({ outlet, onRouteError } = {}) {
     }
   }
 
-  window.addEventListener("hashchange", navigate);
-  window.addEventListener("auth:unauthorized", () => {
+  function handleUnauthorized() {
     if (window.location.hash !== "#/login") window.location.hash = "/login";
-  });
+  }
+
+  window.addEventListener("hashchange", navigate);
+  window.addEventListener("auth:unauthorized", handleUnauthorized);
 
   return {
     start: navigate,
     async destroy() {
       window.removeEventListener("hashchange", navigate);
+      window.removeEventListener("auth:unauthorized", handleUnauthorized);
       try { await activePage?.destroy?.(); } catch (error) { console.error(error); }
       activePage = null;
     },
