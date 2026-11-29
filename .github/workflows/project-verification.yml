@@ -78,3 +78,23 @@ jobs:
       - name: Build backend
         if: always()
         run: dotnet build HumanitarianPlatform.slnx --configuration Release --no-restore
+
+      - name: Install EF Core CLI
+        run: |
+          dotnet tool install --global dotnet-ef --version 11.0.0
+          echo "$HOME/.dotnet/tools" >> "$GITHUB_PATH"
+
+      - name: Apply database migrations for API smoke tests
+        run: |
+          export ConnectionStrings__DefaultConnection="$HUMANITARIAN_TEST_CONNECTION"
+          dotnet ef database update --project src/Infrastructure --startup-project src/Api --configuration Release
+
+      - name: Start API and run live HTTP smoke tests
+        env:
+          ASPNETCORE_URLS: "http://127.0.0.1:5080"
+          ASPNETCORE_ENVIRONMENT: "Production"
+          ConnectionStrings__DefaultConnection: "Server=localhost,1433;Database=HumanitarianPlatformTests;User Id=sa;Password=${{ env.HUMANITARIAN_TEST_CONNECTION }};TrustServerCertificate=True;Encrypt=True"
+        run: |
+          export ConnectionStrings__DefaultConnection="$HUMANITARIAN_TEST_CONNECTION"
+          nohup dotnet src/Api/bin/Release/net11.0/Api.dll >/tmp/humanitarian-api.log 2>&1 &
+          bash scripts/ci-api-smoke.sh
