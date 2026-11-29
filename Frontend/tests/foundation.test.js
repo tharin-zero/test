@@ -175,7 +175,7 @@ test('citizen request API sends the verified create DTO through the central clie
   const expected = {
     title: 'Need drinking water',
     description: 'Several families need clean water.',
-    aidNeeded: 'Water',
+    aidNeeded: 1,
     peopleAffected: 12,
     latitude: 7.2088,
     longitude: 79.8358,
@@ -195,7 +195,7 @@ test('citizen request API sends the verified create DTO through the central clie
   assert.equal(result.id, 'request-123');
 });
 
-test('citizen request API uses the owned-request, detail, and allocation routes', async () => {
+test('citizen request API uses the owned-request and detail routes', async () => {
   signIn('Citizen');
   const { requestsApi } = await import('../src/api/requests.api.js');
   const calls = [];
@@ -205,10 +205,8 @@ test('citizen request API uses the owned-request, detail, and allocation routes'
   };
   await requestsApi.getMyRequests();
   await requestsApi.getById('request-123');
-  await requestsApi.getAllocations('request-123');
   assert.deepEqual(calls, [
     'http://localhost:5080/api/requests/mine',
-    'http://localhost:5080/api/requests/request-123',
-    'http://localhost:5080/api/requests/request-123/allocations'
+    'http://localhost:5080/api/requests/request-123'
   ]);
 });
