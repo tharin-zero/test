@@ -22,6 +22,7 @@ export function render() {
     </form></section>`;
 }
 export async function init() {
+  if (typeof document === "undefined") return;
   const form = document.querySelector("#request-form");
   const crisisSelect = form.elements.crisisEventID;
   const submit = form.querySelector('[type="submit"]');
