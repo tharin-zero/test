@@ -503,7 +503,7 @@ Phase 2 extends the Phase 1 authentication and routing foundation with citizen-f
 - Notification history uses `GET /api/notifications/mine`. Preferences use `GET/PUT /api/notifications/preferences`. Phone updates use `PUT /api/notifications/phone`.
 - The notification phone-number validator was corrected to accept valid international E.164 values such as `+94771234567`.
 - The current backend does not expose a user-profile read/update endpoint. The profile page therefore displays identity data from the JWT/session and does not pretend that profile editing is available.
-- The notification preferences response exposes whether a phone number exists, not the saved number itself. The UI therefore does not display or guess the stored number.
+- The notification preferences response exposes whether a phone number exists, not the saved number itself. The profile endpoint returns the saved phone number to the authenticated account owner.
 - Request attachments, request editing/cancellation, notification read-state mutation, password reset, refresh tokens, and profile editing are not supported by the current backend endpoints and are not simulated in the frontend.
 - Citizen pages do not call the allocations endpoint because it is restricted to Coordinator/Admin.
 
