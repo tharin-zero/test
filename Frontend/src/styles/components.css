@@ -1,7 +1,13 @@
-.button { border: 1px solid #424b55; border-radius: 4px; padding: .55rem 1rem; color: white; background: #424b55; cursor: pointer; }
-.button:disabled { opacity: .6; cursor: wait; }
+.button { display: inline-flex; align-items: center; justify-content: center; border: 1px solid #424b55; border-radius: 4px; padding: .55rem 1rem; color: white; background: #424b55; cursor: pointer; text-decoration: none; }
+.button:hover { background: #303943; }
+.button:disabled { opacity: .6; cursor: not-allowed; }
+.button--secondary { color: var(--text); background: transparent; border-color: var(--border); }
+.button--secondary:hover { background: var(--surface); }
 .form-field { display: grid; gap: .35rem; margin-bottom: 1rem; }
-.form-field input { width: 100%; padding: .55rem; border: 1px solid var(--border); border-radius: 4px; }
+.form-field input, .form-field textarea, .form-field select { width: 100%; padding: .6rem; border: 1px solid var(--border); border-radius: 4px; background: white; color: inherit; }
+.form-field textarea { resize: vertical; }
+.form-field input:focus, .form-field textarea:focus, .form-field select:focus { outline: 2px solid #9db5ca; outline-offset: 1px; }
+.form-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
 .alert, .error-message { padding: .75rem; border: 1px solid var(--border); border-radius: 4px; }
 .error-message { color: #8b1e1e; background: #fff4f4; }
 .loader { display: flex; align-items: center; gap: .6rem; color: var(--text-muted); }
@@ -16,4 +22,31 @@
 .table-wrap { overflow-x: auto; }
 table { width: 100%; border-collapse: collapse; }
 th, td { padding: .65rem; border-bottom: 1px solid var(--border); text-align: left; }
+.panel { min-width: 0; padding: 1.25rem; border: 1px solid var(--border); border-radius: 6px; background: var(--surface); margin-bottom: 1.25rem; }
+.panel h2 { margin-bottom: 1rem; font-size: 1.15rem; }
+.citizen-grid { display: grid; grid-template-columns: minmax(0, 2fr) minmax(240px, 1fr); gap: 1.25rem; align-items: start; }
+.citizen-grid--dashboard { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.dashboard-number { margin: .25rem 0; color: var(--text); font-size: 2rem; font-weight: 700; }
+.request-list { display: grid; gap: .85rem; }
+.request-card { padding: 1rem; border: 1px solid var(--border); border-radius: 5px; background: white; }
+.request-card h3 { margin: 0; font-size: 1rem; }
+.request-card > p { margin: .65rem 0; }
+.request-card__top { display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
+.request-meta { display: flex; flex-wrap: wrap; gap: .4rem 1rem; margin: .75rem 0; color: var(--text-muted); font-size: .875rem; }
+.status-pill { display: inline-block; padding: .2rem .55rem; border-radius: 99px; background: #edf0f2; color: #35414b; font-size: .8rem; white-space: nowrap; }
+.status-pill--completed { background: #e4f3e8; color: #21613a; }
+.status-pill--rejected { background: #fbe8e8; color: #8b1e1e; }
+.status-pill--approved, .status-pill--in-progress { background: #e6effb; color: #244d7a; }
+.empty-state, .muted { color: var(--text-muted); }
+.notification-list { list-style: none; margin: 0; padding: 0; }
+.notification-list li { padding: .75rem 0; border-bottom: 1px solid var(--border); }
+.notification-list li:last-child { border-bottom: 0; }
+.notification-list p { margin: .25rem 0; }
+.detail-panel { margin: 1.25rem 0; padding: 1.25rem; border: 1px solid var(--border); border-radius: 6px; background: var(--surface); }
+.detail-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .8rem; }
+.detail-grid div { padding: .65rem; background: white; border: 1px solid var(--border); border-radius: 4px; }
+.detail-grid dt { color: var(--text-muted); font-size: .8rem; }
+.detail-grid dd { margin: .2rem 0 0; font-weight: 600; overflow-wrap: anywhere; }
+@media (max-width: 760px) { .citizen-grid, .citizen-grid--dashboard { grid-template-columns: 1fr; } .detail-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 480px) { .form-row, .detail-grid { grid-template-columns: 1fr; } .request-card__top { align-items: flex-start; flex-direction: column; } }
 @keyframes spin { to { transform: rotate(360deg); } }
