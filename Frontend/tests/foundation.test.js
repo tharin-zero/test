@@ -293,3 +293,14 @@ test('profile updates refresh cached session identity without changing the token
   assert.equal(updated.email, 'updated@example.com');
   assert.equal(sessionService.getToken(), session.token);
 });
+
+
+test('citizen navigation exposes all portal destinations', async () => {
+  signIn('Citizen');
+  const { navbar } = await import('../src/components/layout/navbar.js');
+  const html = navbar();
+  for (const path of ['/citizen/dashboard', '/citizen/requests', '/citizen/notifications', '/citizen/profile']) {
+    assert.ok(html.includes(path), `Citizen navigation should include ${path}`);
+  }
+  assert.match(html, /Log out/);
+});
