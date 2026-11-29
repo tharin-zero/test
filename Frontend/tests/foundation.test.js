@@ -168,3 +168,47 @@ test('router redirects protected navigation and processes the logout route', asy
   assert.equal(window.location.hash, '/login');
   await router.destroy();
 });
+
+test('citizen request API sends the verified create DTO through the central client', async () => {
+  signIn('Citizen');
+  const { requestsApi } = await import('../src/api/requests.api.js');
+  const expected = {
+    title: 'Need drinking water',
+    description: 'Several families need clean water.',
+    aidNeeded: 'Water',
+    peopleAffected: 12,
+    latitude: 7.2088,
+    longitude: 79.8358,
+    crisisEventID: 'crisis-123'
+  };
+  globalThis.fetch = async (url, options) => {
+    assert.equal(url, 'http://localhost:5080/api/requests');
+    assert.equal(options.method, 'POST');
+    assert.equal(options.headers.get('Authorization'), `Bearer ${fakeToken('Citizen')}`);
+    assert.deepEqual(JSON.parse(options.body), expected);
+    return new Response(JSON.stringify({ id: 'request-123', ...expected }), {
+      status: 201,
+      headers: { 'Content-Type': 'application/json' }
+    });
+  };
+  const result = await requestsApi.create(expected);
+  assert.equal(result.id, 'request-123');
+});
+
+test('citizen request API uses the owned-request, detail, and allocation routes', async () => {
+  signIn('Citizen');
+  const { requestsApi } = await import('../src/api/requests.api.js');
+  const calls = [];
+  globalThis.fetch = async (url) => {
+    calls.push(url);
+    return new Response('[]', { status: 200, headers: { 'Content-Type': 'application/json' } });
+  };
+  await requestsApi.getMyRequests();
+  await requestsApi.getById('request-123');
+  await requestsApi.getAllocations('request-123');
+  assert.deepEqual(calls, [
+    'http://localhost:5080/api/requests/mine',
+    'http://localhost:5080/api/requests/request-123',
+    'http://localhost:5080/api/requests/request-123/allocations'
+  ]);
+});
