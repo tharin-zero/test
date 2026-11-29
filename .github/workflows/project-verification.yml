@@ -100,3 +100,15 @@ jobs:
           API_PID=$!
           trap 'kill "$API_PID" 2>/dev/null || true' EXIT
           bash scripts/ci-api-smoke.sh
+
+      - name: Create complete project ZIP
+        if: success()
+        run: git archive --format=zip --output=phase-2-auth-citizen-portal.zip HEAD
+
+      - name: Upload complete project ZIP
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: phase-2-auth-citizen-portal-source
+          path: phase-2-auth-citizen-portal.zip
+          retention-days: 14
