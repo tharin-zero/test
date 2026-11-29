@@ -476,35 +476,47 @@ A production build verifies module resolution and bundling. It does not prove th
 
 ## 17. Phase 2: Authentication and Citizen Portal
 
-The Phase 2 citizen workflow is implemented on top of the shared Phase 1 router, API client, session service, permission service, and page lifecycle. No backend files or DTOs were changed.
+Phase 2 extends the Phase 1 authentication and routing foundation with citizen-facing account, assistance-request, and notification workflows. The frontend and backend changes are on the `phase-2-auth-citizen-portal` branch.
 
-### Available citizen workflows
+### Authentication and access
 
-- Login and citizen self-registration use `POST /api/auth/login` and `POST /api/auth/register`. A successful response is stored in the existing tab-scoped session.
-- Logout clears the local session through the existing `/logout` route.
-- `/citizen/dashboard` shows the signed-in citizen's request count, notification count, and recent requests.
-- `/citizen/requests` lists the citizen's own requests and provides the request submission form.
-- Request submission uses `POST /api/requests` with the backend's `CreateAssistanceRequestDto` fields: title, description, aidNeeded, peopleAffected, latitude, longitude, and crisisEventID.
-- The active crisis selector is populated from authenticated `GET /api/crisisevents`. A request cannot be submitted from the form when there are no active crises.
-- Request history uses `GET /api/requests/mine`.
-- Request detail uses `GET /api/requests/{id}`. The allocations endpoint is Coordinator/Admin-only in the supplied backend, so it is deliberately not called from the Citizen Portal.
-- Recent notifications use `GET /api/notifications/mine`. Notification preferences and phone-number endpoints exist in the backend, but are not exposed as citizen UI in this phase.
+- Citizen registration calls `POST /api/auth/register`. The backend always assigns the Citizen role during public self-registration.
+- Login calls `POST /api/auth/login`. The returned JWT, user ID, name, role, and expiry are stored in the existing tab-scoped session.
+- Expired sessions are cleared, bearer tokens are attached by the shared API client, and 401 responses clear the session and redirect to login.
+- Logout clears the session. Authenticated users are redirected away from guest-only login and registration pages.
+- Citizen routes are role-protected. Request ownership is also enforced by the backend on `GET /api/requests/{id}`.
 
-### Backend boundaries
+### Citizen portal routes
 
-- Citizen pages are protected by the existing Citizen-only route declarations. The API continues to enforce ownership and role permissions independently.
-- The backend has no current-user profile read/update endpoint in this repository snapshot, so profile editing is intentionally not implemented.
-- The backend request DTO requires an active crisis ID and latitude/longitude. The form therefore asks the citizen to select an active crisis and enter coordinates. It does not guess a location or add a map/geolocation dependency.
-- Allocation listing and allocation creation are restricted to Coordinator/Admin by the backend policy. The Citizen Portal does not call those endpoints or expose allocation controls.
-- The backend returns enum values as strings through its configured JSON enum converter. The aid-needed selector uses the backend ResourceCategory order: Food, Water, Medicine, Clothing, Shelter, Hygiene, Other.
+- `/citizen/dashboard`: request and notification totals, status counts, recent requests, and quick links.
+- `/citizen/requests`: the signed-in citizen's own request history.
+- `/citizen/requests/new`: request form with active crisis selection, aid category, people affected, and required location coordinates.
+- `/citizen/requests/:id`: dedicated request detail page. The backend verifies that a citizen owns the requested record.
+- `/citizen/notifications`: notification history, email/SMS preference updates, and phone-number management.
+- `/citizen/profile`: account identity details from the authenticated session, with a link to contact settings.
 
-### Phase 2 verification
+### Backend contracts and boundaries
 
-Run from `Frontend/`:
+- Request submission uses `POST /api/requests` and the backend's `CreateAssistanceRequestDto` fields: title, description, aidNeeded, peopleAffected, latitude, longitude, and crisisEventID.
+- The crisis selector uses authenticated `GET /api/crisisevents` and only offers active crises.
+- Request history and details use `GET /api/requests/mine` and `GET /api/requests/{id}`.
+- Notification history uses `GET /api/notifications/mine`. Preferences use `GET/PUT /api/notifications/preferences`. Phone updates use `PUT /api/notifications/phone`.
+- The notification phone-number validator was corrected to accept valid international E.164 values such as `+94771234567`.
+- The current backend does not expose a user-profile read/update endpoint. The profile page therefore displays identity data from the JWT/session and does not pretend that profile editing is available.
+- The notification preferences response exposes whether a phone number exists, not the saved number itself. The UI therefore does not display or guess the stored number.
+- Request attachments, request editing/cancellation, notification read-state mutation, password reset, refresh tokens, and profile editing are not supported by the current backend endpoints and are not simulated in the frontend.
+- Citizen pages do not call the allocations endpoint because it is restricted to Coordinator/Admin.
+
+### Verification
+
+From `Frontend/` run:
 
 ```powershell
+npm ci
 npm test
 npm run build
 ```
 
-The automated frontend suite verifies shared authentication/session behavior, role-protected routing, page module contracts, API client behavior, and request API endpoint/payload forwarding. Live request submission, database persistence, crisis availability, allocations, and notification delivery require the backend and SQL Server to be running with valid local configuration. A successful frontend build alone does not establish live API integration.
+The frontend test suite covers session handling, role guards, route contracts, dynamic request-detail routing, request DTO forwarding, notification API routes and payloads, API errors, 401 handling, and timeouts. The GitHub Actions workflow also runs backend tests, frontend tests/build, backend build, database migrations, and API smoke checks as configured by the repository workflow.
+
+A successful CI run validates the configured automated checks. A live browser walkthrough against a separately running backend still requires valid local API configuration and test accounts.
