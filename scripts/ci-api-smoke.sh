@@ -3,14 +3,18 @@ set -euo pipefail
 
 BASE_URL="http://127.0.0.1:5080"
 
-for attempt in $(seq 1 60); do
+for attempt in $(seq 1 30); do
   STATUS=$(curl --silent --output /tmp/readiness.json --write-out '%{http_code}' "$BASE_URL/api/requests/mine" || true)
   if [ "$STATUS" = "401" ]; then
     break
   fi
   sleep 2
 done
-test "$STATUS" = "401"
+if [ "$STATUS" != "401" ]; then
+  echo "API did not become ready. Last HTTP status: $STATUS"
+  cat /tmp/humanitarian-api.log
+  exit 1
+fi
 
 CORS_STATUS=$(curl --silent --output /dev/null --write-out '%{http_code}' --request OPTIONS "$BASE_URL/api/crisisevents" --header 'Origin: http://localhost:5173' --header 'Access-Control-Request-Method: GET' --header 'Access-Control-Request-Headers: authorization,content-type')
 test "$CORS_STATUS" = "204"
