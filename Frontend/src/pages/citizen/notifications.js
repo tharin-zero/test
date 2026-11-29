@@ -85,6 +85,9 @@ export async function init() {
       if (remove) {
         phoneForm.reset();
         document.querySelector("#remove-phone-wrap").hidden = true;
+      } else if (preferences.hasPhoneNumber) {
+        document.querySelector("#remove-phone-wrap").hidden = false;
+        document.querySelector("#phone-hint").textContent = "A phone number is saved on your account. Disable SMS before removing it.";
       }
       document.querySelector("#phone-error").textContent = "";
     } catch (error) {
