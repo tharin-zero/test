@@ -14,8 +14,15 @@ export function render() {
 }
 export function init() {
   const form = document.querySelector("#register-form");
+  const fullName = form?.elements.fullName;
+  const email = form?.elements.email;
+  const password = form?.elements.password;
+  if (fullName) fullName.maxLength = 120;
+  if (email) email.maxLength = 256;
+  if (password) { password.minLength = 8; password.maxLength = 128; }
   form?.addEventListener("submit", async (event) => {
     event.preventDefault();
+    if (!form.reportValidity()) return;
     const button = form.querySelector("button[type=submit]");
     const error = document.querySelector("#form-error");
     button.disabled = true;
