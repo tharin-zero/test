@@ -123,7 +123,7 @@ test('router loads a role page and resolves unknown routes', async () => {
   const router = createRouter({ outlet });
   window.location.hash = '#/citizen/dashboard';
   await router.start();
-  assert.match(outlet.innerHTML, /Citizen dashboard/);
+  assert.match(outlet.innerHTML, /Welcome, Test User/);
 
   window.location.hash = '#/this-route-does-not-exist';
   await router.navigate();
