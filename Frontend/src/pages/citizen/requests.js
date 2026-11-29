@@ -70,6 +70,7 @@ export function render() {
 }
 
 export async function init() {
+  if (typeof document === "undefined") return;
   const list = document.querySelector("#request-list");
   const error = document.querySelector("#request-error");
   try {
