@@ -96,5 +96,7 @@ jobs:
           ConnectionStrings__DefaultConnection: "Server=localhost,1433;Database=HumanitarianPlatformTests;User Id=sa;Password=${{ env.HUMANITARIAN_TEST_CONNECTION }};TrustServerCertificate=True;Encrypt=True"
         run: |
           export ConnectionStrings__DefaultConnection="$HUMANITARIAN_TEST_CONNECTION"
-          nohup dotnet src/Api/bin/Release/net11.0/Api.dll >/tmp/humanitarian-api.log 2>&1 &
+          dotnet src/Api/bin/Release/net11.0/Api.dll >/tmp/humanitarian-api.log 2>&1 &
+          API_PID=$!
+          trap 'kill "$API_PID" 2>/dev/null || true' EXIT
           bash scripts/ci-api-smoke.sh
