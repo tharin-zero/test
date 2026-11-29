@@ -264,3 +264,32 @@ test('authenticated users are redirected away from login and registration', asyn
   assert.equal(window.location.hash, '/citizen/dashboard');
   await router.destroy();
 });
+
+
+test('citizen profile API reads and updates the authenticated user profile', async () => {
+  signIn('Citizen');
+  const { citizenProfileApi } = await import('../src/api/citizen-profile.api.js');
+  const calls = [];
+  globalThis.fetch = async (url, options) => {
+    calls.push({ url, method: options.method, body: options.body ? JSON.parse(options.body) : null });
+    return new Response(JSON.stringify({
+      id: 'user-123', fullName: 'Updated Test User', email: 'updated@example.com',
+      phoneNumber: null, role: 'Citizen', createdAt: '2026-01-01T00:00:00Z'
+    }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+  };
+  await citizenProfileApi.getMine();
+  await citizenProfileApi.updateMine({ fullName: 'Updated Test User', email: 'updated@example.com' });
+  assert.deepEqual(calls.map(x => [x.url, x.method]), [
+    ['http://localhost:5080/api/users/me', 'GET'],
+    ['http://localhost:5080/api/users/me', 'PUT']
+  ]);
+  assert.deepEqual(calls[1].body, { fullName: 'Updated Test User', email: 'updated@example.com' });
+});
+
+test('profile updates refresh cached session identity without changing the token', () => {
+  const session = signIn('Citizen');
+  const updated = sessionService.updateUser({ fullName: 'Updated Name', email: 'updated@example.com' });
+  assert.equal(updated.fullName, 'Updated Name');
+  assert.equal(updated.email, 'updated@example.com');
+  assert.equal(sessionService.getToken(), session.token);
+});
