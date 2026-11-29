@@ -19,6 +19,7 @@ export function render() {
     <section class="panel"><div id="request-list"><p class="muted">Loading your requests…</p></div></section>`;
 }
 export async function init() {
+  if (typeof document === "undefined") return;
   const host = document.querySelector("#request-list");
   try {
     const data = await requestsApi.getMyRequests();
