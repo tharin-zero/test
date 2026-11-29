@@ -53,7 +53,7 @@ export function render() {
         <form id="request-form">
           <label class="form-field"><span>Request title</span><input name="title" maxlength="150" required></label>
           <label class="form-field"><span>Description</span><textarea name="description" rows="4" maxlength="2000" required></textarea></label>
-          <label class="form-field"><span>Type of aid needed</span><select name="aidNeeded" required>${aidTypes.map((v, i) => `<option value="${i}">${v}</option>`).join("")}</select></label>
+          <label class="form-field"><span>Type of aid needed</span><select name="aidNeeded" required>${aidTypes.map((v) => `<option value="${v}">${v}</option>`).join("")}</select></label>
           <label class="form-field"><span>People affected</span><input name="peopleAffected" type="number" min="1" max="100000" value="1" required></label>
           <label class="form-field"><span>Active crisis</span><select name="crisisEventID" required><option value="">Choose a crisis</option>${renderCrises()}</select></label>
           <div class="form-row"><label class="form-field"><span>Latitude</span><input name="latitude" type="number" min="-90" max="90" step="any" required></label>
@@ -100,7 +100,7 @@ export async function init() {
     const dto = {
       title: data.get("title").trim(),
       description: data.get("description").trim(),
-      aidNeeded: Number(data.get("aidNeeded")),
+      aidNeeded: data.get("aidNeeded"),
       peopleAffected: Number(data.get("peopleAffected")),
       latitude: Number(data.get("latitude")),
       longitude: Number(data.get("longitude")),
