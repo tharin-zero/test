@@ -4,7 +4,7 @@ set -euo pipefail
 BASE_URL="http://127.0.0.1:5080"
 
 for attempt in $(seq 1 30); do
-  STATUS=$(curl --silent --output /tmp/readiness.json --write-out '%{http_code}' "$BASE_URL/api/requests/mine" || true)
+  STATUS=$(curl --connect-timeout 2 --max-time 3 --silent --output /tmp/readiness.json --write-out '%{http_code}' "$BASE_URL/api/requests/mine" || true)
   if [ "$STATUS" = "401" ]; then
     break
   fi
@@ -16,11 +16,11 @@ if [ "$STATUS" != "401" ]; then
   exit 1
 fi
 
-CORS_STATUS=$(curl --silent --output /dev/null --write-out '%{http_code}' --request OPTIONS "$BASE_URL/api/crisisevents" --header 'Origin: http://localhost:5173' --header 'Access-Control-Request-Method: GET' --header 'Access-Control-Request-Headers: authorization,content-type')
+CORS_STATUS=$(curl --connect-timeout 3 --max-time 15 --silent --output /dev/null --write-out '%{http_code}' --request OPTIONS "$BASE_URL/api/crisisevents" --header 'Origin: http://localhost:5173' --header 'Access-Control-Request-Method: GET' --header 'Access-Control-Request-Headers: authorization,content-type')
 test "$CORS_STATUS" = "204"
 
 EMAIL="ci-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}@example.test"
-REGISTER_STATUS=$(curl --silent --output /tmp/register.json --write-out '%{http_code}' --request POST "$BASE_URL/api/auth/register" --header 'Content-Type: application/json' --data "$(jq -n --arg email "$EMAIL" '{fullName:"CI Integration Citizen",email:$email,password:"TestPassword123!"}')")
+REGISTER_STATUS=$(curl --connect-timeout 3 --max-time 15 --silent --output /tmp/register.json --write-out '%{http_code}' --request POST "$BASE_URL/api/auth/register" --header 'Content-Type: application/json' --data "$(jq -n --arg email "$EMAIL" '{fullName:"CI Integration Citizen",email:$email,password:"TestPassword123!"}')")
 test "$REGISTER_STATUS" = "201"
 jq -e '.token != null and .role == "Citizen" and .userId != null' /tmp/register.json
 
