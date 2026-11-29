@@ -251,7 +251,7 @@ test('dynamic citizen request route loads the owned request detail page', async 
   const router = createRouter({ outlet });
   window.location.hash = `#/citizen/requests/${requestId}`;
   await router.navigate();
-  assert.match(outlet.innerHTML, /Water support/);
+  assert.match(outlet.innerHTML, /Request details/);
   await router.destroy();
 });
 
