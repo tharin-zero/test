@@ -25,7 +25,7 @@ export function render() {
       </form>
     </section>
     <section class="panel"><h2>Phone number</h2><p class="muted">Use international E.164 format, for example +94771234567.</p>
-      <form id="phone-form"><label class="form-field"><span>Phone number</span><input name="phoneNumber" type="tel" inputmode="tel" placeholder="+94771234567" pattern="\+[1-9][0-9]{7,14}"></label>
+      <form id="phone-form"><label class="form-field"><span>Phone number</span><input name="phoneNumber" type="tel" inputmode="tel" placeholder="+94771234567" pattern="\\+[1-9][0-9]{7,14}"></label>
       <label class="check-field" id="remove-phone-wrap" hidden><input type="checkbox" name="removePhone"> <span>Remove my saved phone number</span></label>
       <p id="phone-hint" class="muted">Your phone number is only used for account notification settings.</p>
       <div id="phone-error" role="alert"></div><button class="button" type="submit" disabled>Save phone number</button></form>
