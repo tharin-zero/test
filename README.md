@@ -120,6 +120,6 @@ See `PHASE-3-NOTIFICATIONS-INSTRUCTIONS.md` for the combined Phase 3.1 and 3.3 i
 
 ## Automated verification
 
-The `.github/workflows/project-verification.yml` workflow runs on pushes to the `frontend-foundation-complete` branch and can also be started manually from GitHub Actions. It runs the frontend Node test suite and Vite production build, then restores, tests, and builds the .NET solution. The backend test job starts a disposable SQL Server container for the SQL Server concurrency tests. No production database or production credentials are used.
+The `.github/workflows/project-verification.yml` workflow runs on pushes to branches and pull requests targeting `main`. It can also be started manually from GitHub Actions. It runs the frontend Node test suite and Vite production build, then restores, tests, and builds the .NET solution. The backend job starts a disposable SQL Server container, runs the SQL Server concurrency tests, applies EF Core migrations to the isolated test database, starts the API, and runs live HTTP smoke tests for CORS, authentication, crisis listing, and citizen assistance-request workflows. No production database or production credentials are used.
 
-To view results, open the repository's **Actions** tab and select **Project verification**. Live HTTP/API integration testing is a separate step and is not performed by this workflow.
+To view results, open the repository's **Actions** tab and select **Project verification**. These are automated CI checks. They do not replace a full browser-based usability review or manual verification of every business workflow.
