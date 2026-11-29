@@ -24,6 +24,7 @@ export function render() {
     <section class="quick-links"><a class="button button--secondary" href="#/citizen/profile">My profile</a><a class="button button--secondary" href="#/citizen/notifications">Contact and notification settings</a></section>`;
 }
 export async function init() {
+  if (typeof document === "undefined") return;
   const recent = document.querySelector("#recent-requests");
   try {
     const [requestData, notificationData] = await Promise.all([
