@@ -473,3 +473,38 @@ The `tests/` folder uses Node's built-in test runner to check session/logout beh
 Use the browser to check login/register page loading, hash navigation, unknown routes, redirects for unauthenticated users, role-restricted routes after signing in with test accounts, and logout. API integration requires a running backend, SQL Server, a migrated database, and valid local configuration.
 
 A production build verifies module resolution and bundling. It does not prove that a live backend, database, JWT, CORS policy, or every business workflow is functioning.
+
+## 17. Phase 2: Authentication and Citizen Portal
+
+The Phase 2 citizen workflow is implemented on top of the shared Phase 1 router, API client, session service, permission service, and page lifecycle. No backend files or DTOs were changed.
+
+### Available citizen workflows
+
+- Login and citizen self-registration use `POST /api/auth/login` and `POST /api/auth/register`. A successful response is stored in the existing tab-scoped session.
+- Logout clears the local session through the existing `/logout` route.
+- `/citizen/dashboard` shows the signed-in citizen's request count, notification count, and recent requests.
+- `/citizen/requests` lists the citizen's own requests and provides the request submission form.
+- Request submission uses `POST /api/requests` with the backend's `CreateAssistanceRequestDto` fields: title, description, aidNeeded, peopleAffected, latitude, longitude, and crisisEventID.
+- The active crisis selector is populated from authenticated `GET /api/crisisevents`. A request cannot be submitted from the form when there are no active crises.
+- Request history uses `GET /api/requests/mine`.
+- Request detail uses `GET /api/requests/{id}`, and allocation information uses `GET /api/requests/{id}/allocations`.
+- Recent notifications use `GET /api/notifications/mine`. Notification preferences and phone-number endpoints exist in the backend, but are not exposed as citizen UI in this phase.
+
+### Backend boundaries
+
+- Citizen pages are protected by the existing Citizen-only route declarations. The API continues to enforce ownership and role permissions independently.
+- The backend has no current-user profile read/update endpoint in this repository snapshot, so profile editing is intentionally not implemented.
+- The backend request DTO requires an active crisis ID and latitude/longitude. The form therefore asks the citizen to select an active crisis and enter coordinates. It does not guess a location or add a map/geolocation dependency.
+- Allocation data is shown as returned by the existing endpoint. The citizen cannot create allocations or change request status.
+- The backend returns enum values as strings through its configured JSON enum converter. The aid-needed selector uses the backend ResourceCategory order: Food, Water, Medicine, Clothing, Shelter, Hygiene, Other.
+
+### Phase 2 verification
+
+Run from `Frontend/`:
+
+```powershell
+npm test
+npm run build
+```
+
+The automated frontend suite verifies shared authentication/session behavior, role-protected routing, page module contracts, API client behavior, and request API endpoint/payload forwarding. Live request submission, database persistence, crisis availability, allocations, and notification delivery require the backend and SQL Server to be running with valid local configuration. A successful frontend build alone does not establish live API integration.
