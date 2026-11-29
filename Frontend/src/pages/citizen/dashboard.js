@@ -14,6 +14,7 @@ export function render() {
     <section class="panel"><h2>Recent requests</h2><div id="recent-requests"><p class="muted">Loading your requests…</p></div></section>`;
 }
 export async function init() {
+  if (typeof document === "undefined") return;
   const recent = document.querySelector("#recent-requests");
   try {
     const [requestData, notificationData] = await Promise.all([
