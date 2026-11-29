@@ -32,6 +32,7 @@ export function render() {
     </section>`;
 }
 export async function init() {
+  if (typeof document === "undefined") return;
   const prefForm = document.querySelector("#preferences-form");
   const phoneForm = document.querySelector("#phone-form");
   const prefButton = prefForm.querySelector("button");
