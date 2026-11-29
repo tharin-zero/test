@@ -100,7 +100,7 @@ Both return `AuthResponseDto`:
 }
 ```
 
-Self-registration always creates a `Citizen`. The backend does not expose a current-user/profile endpoint in this snapshot. The frontend therefore uses the authentication response and JWT claims. The JWT claims created by the backend are `sub`, `name`, `email`, and `role`. The backend validates the account against the database on each authenticated request and refreshes the role claim.
+Self-registration always creates a `Citizen`. The authenticated citizen profile is available through `GET/PUT /api/users/me`. JWT claims created by the backend are `sub`, `name`, `email`, and `role`. The backend validates the account against the database on each authenticated request and refreshes the role claim.
 
 Backend roles, verified from `Domain.Enums.UserRole`:
 
@@ -450,7 +450,7 @@ Do not create duplicate API clients, auth services, router implementations, or s
 
 The frontend source confirms the endpoint routes and authentication response listed above. The following are project coordination items, not assumed features:
 
-- There is no backend endpoint in this snapshot to retrieve a fresh current-user profile after login. Current user display data comes from the login/register response and JWT claims.
+- Citizen profile reads and updates use the authenticated `GET/PUT /api/users/me` endpoint.
 - There is no refresh-token endpoint. Expired sessions require login again.
 - The exact DTO fields for each operation must be checked in `src/Application/DTOs/` before a form is built. For example, `CreateAssistanceRequestDto` uses `Title`, `Description`, `AidNeeded`, `PeopleAffected`, `Latitude`, `Longitude`, and `CrisisEventID`.
 - Some feature areas have complex owner and role rules inside services. Review the corresponding controller and service before enabling controls.
@@ -493,7 +493,7 @@ Phase 2 extends the Phase 1 authentication and routing foundation with citizen-f
 - `/citizen/requests/new`: request form with active crisis selection, aid category, people affected, and required location coordinates.
 - `/citizen/requests/:id`: dedicated request detail page. The backend verifies that a citizen owns the requested record.
 - `/citizen/notifications`: notification history, email/SMS preference updates, and phone-number management.
-- `/citizen/profile`: account identity details from the authenticated session, with a link to contact settings.
+- `/citizen/profile`: editable full name and email, account role, phone number, and account creation date.
 
 ### Backend contracts and boundaries
 
@@ -502,9 +502,9 @@ Phase 2 extends the Phase 1 authentication and routing foundation with citizen-f
 - Request history and details use `GET /api/requests/mine` and `GET /api/requests/{id}`.
 - Notification history uses `GET /api/notifications/mine`. Preferences use `GET/PUT /api/notifications/preferences`. Phone updates use `PUT /api/notifications/phone`.
 - The notification phone-number validator was corrected to accept valid international E.164 values such as `+94771234567`.
-- The current backend does not expose a user-profile read/update endpoint. The profile page therefore displays identity data from the JWT/session and does not pretend that profile editing is available.
+- Citizen profile retrieval and editing use the authenticated `GET/PUT /api/users/me` endpoints. The API validates the name and email and rejects duplicate email addresses.
 - The notification preferences response exposes whether a phone number exists, not the saved number itself. The profile endpoint returns the saved phone number to the authenticated account owner.
-- Request attachments, request editing/cancellation, notification read-state mutation, password reset, refresh tokens, and profile editing are not supported by the current backend endpoints and are not simulated in the frontend.
+- Request attachments, request editing/cancellation, notification read-state mutation, password reset, and refresh tokens are not supported by the current backend endpoints and are not simulated in the frontend.
 - Citizen pages do not call the allocations endpoint because it is restricted to Coordinator/Admin.
 
 ### Verification
