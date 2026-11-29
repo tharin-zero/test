@@ -1,0 +1,28 @@
+name: Package project ZIP
+
+on:
+  push:
+    branches:
+      - frontend-foundation-complete
+    paths:
+      - '.github/workflows/package-project.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Create clean source archive
+        run: git archive --format=zip --output=HumanitarianPlatform-Frontend-Foundation.zip HEAD
+      - name: Upload ZIP artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: HumanitarianPlatform-Frontend-Foundation
+          path: HumanitarianPlatform-Frontend-Foundation.zip
+          if-no-files-found: error
+          retention-days: 7
