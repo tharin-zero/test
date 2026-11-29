@@ -26,6 +26,8 @@ export function render() {
     </section>
     <section class="panel"><h2>Phone number</h2><p class="muted">Use international E.164 format, for example +94771234567.</p>
       <form id="phone-form"><label class="form-field"><span>Phone number</span><input name="phoneNumber" type="tel" inputmode="tel" placeholder="+94771234567" pattern="\\+[1-9][0-9]{7,14}"></label>
+      <label class="check-field" id="remove-phone-wrap" hidden><input type="checkbox" name="removePhone"> <span>Remove my saved phone number</span></label>
+      <p id="phone-hint" class="muted">Your phone number is only used for account notification settings.</p>
       <div id="phone-error" role="alert"></div><button class="button" type="submit" disabled>Save phone number</button></form>
     </section>`;
 }
@@ -41,12 +43,16 @@ export async function init() {
     document.querySelector("#notification-items").innerHTML = renderNotifications();
     prefForm.elements.emailEnabled.checked = Boolean(prefs.emailEnabled);
     prefForm.elements.smsEnabled.checked = Boolean(prefs.smsEnabled);
-    phoneForm.elements.phoneNumber.value = prefs.phoneNumber || "";
+    if (prefs.hasPhoneNumber) {
+      document.querySelector("#remove-phone-wrap").hidden = false;
+      document.querySelector("#phone-hint").textContent = "A phone number is already saved. Enter a new number to replace it, or select the removal option. Disable SMS first if it is currently enabled.";
+      phoneForm.elements.phoneNumber.placeholder = "Enter a replacement number";
+    }
     prefButton.disabled = false;
     phoneButton.disabled = false;
   } catch (error) {
     document.querySelector("#notification-items").innerHTML = `<div class="error-message">${escapeHtml(error.message)}</div>`;
-    document.querySelector("#preferences-error").innerHTML = `<p class="muted">Preference settings could not be loaded.</p>`;
+    document.querySelector("#preferences-error").innerHTML = '<p class="muted">Preference settings could not be loaded.</p>';
   }
   prefForm.addEventListener("submit", async event => {
     event.preventDefault();
@@ -55,6 +61,9 @@ export async function init() {
     try {
       preferences = await notificationsApi.updatePreferences(dto);
       showToast("Notification preferences saved.", "success");
+      document.querySelector("#phone-hint").textContent = preferences.hasPhoneNumber
+        ? "A phone number is saved on your account."
+        : "Add a phone number before enabling SMS notifications.";
     } catch (error) {
       document.querySelector("#preferences-error").innerHTML = `<div class="error-message">${escapeHtml(error.message)}</div>`;
     } finally { prefButton.disabled = false; }
@@ -63,9 +72,20 @@ export async function init() {
     event.preventDefault();
     phoneButton.disabled = true;
     const value = phoneForm.elements.phoneNumber.value.trim();
+    const remove = phoneForm.elements.removePhone?.checked;
+    if (preferences?.hasPhoneNumber && !value && !remove) {
+      document.querySelector("#phone-error").innerHTML = '<div class="error-message">Enter a replacement number or select the removal option.</div>';
+      phoneButton.disabled = false;
+      return;
+    }
     try {
-      preferences = await notificationsApi.updatePhone({ phoneNumber: value || null });
-      showToast("Phone number saved.", "success");
+      preferences = await notificationsApi.updatePhone({ phoneNumber: remove || !value ? null : value });
+      showToast(remove ? "Phone number removed." : "Phone number saved.", "success");
+      if (remove) {
+        phoneForm.reset();
+        document.querySelector("#remove-phone-wrap").hidden = true;
+      }
+      document.querySelector("#phone-error").textContent = "";
     } catch (error) {
       document.querySelector("#phone-error").innerHTML = `<div class="error-message">${escapeHtml(error.message)}</div>`;
     } finally { phoneButton.disabled = false; }
