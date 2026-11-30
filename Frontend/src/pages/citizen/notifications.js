@@ -19,6 +19,10 @@ export function render() {
     <section class="panel"><div class="panel__head"><div><p class="section-label">Inbox</p><h2>Recent notifications</h2></div></div><div class="panel__body" id="notification-items"><p class="muted">Loading notifications…</p></div></section>
     <section class="panel"><div class="panel__head"><h2>Notification preferences</h2></div><div class="panel__body"><p class="muted">Choose how the platform may contact you.</p>
       <form id="preferences-form" class="form-grid">
+        <div class="form-grid"><p class="section-label">Request updates</p>
+          <label class="check-field"><input type="checkbox" name="requestStatusEnabled" checked> <span>In-app request status notifications</span></label>
+          <p class="muted">When this is off, status updates are still audited but are not shown in your inbox, by email or by SMS.</p>
+        </div>
         <div class="form-grid"><p class="section-label">Delivery channels</p>
           <label class="check-field"><input type="checkbox" name="emailEnabled"> <span>Email notifications</span></label>
           <label class="check-field"><input type="checkbox" name="smsEnabled"> <span>SMS notifications</span></label>
@@ -48,6 +52,7 @@ export async function init() {
     notifications = Array.isArray(list) ? list : [];
     preferences = prefs;
     document.querySelector("#notification-items").innerHTML = renderNotifications();
+    prefForm.elements.requestStatusEnabled.checked = prefs.requestStatusEnabled !== false;
     prefForm.elements.emailEnabled.checked = Boolean(prefs.emailEnabled);
     prefForm.elements.smsEnabled.checked = Boolean(prefs.smsEnabled);
     if (prefs.hasPhoneNumber) {
@@ -64,7 +69,11 @@ export async function init() {
   prefForm.addEventListener("submit", async event => {
     event.preventDefault();
     prefButton.disabled = true;
-    const dto = { emailEnabled: prefForm.elements.emailEnabled.checked, smsEnabled: prefForm.elements.smsEnabled.checked };
+    const dto = {
+      requestStatusEnabled: prefForm.elements.requestStatusEnabled.checked,
+      emailEnabled: prefForm.elements.emailEnabled.checked,
+      smsEnabled: prefForm.elements.smsEnabled.checked
+    };
     try {
       preferences = await notificationsApi.updatePreferences(dto);
       showToast("Notification preferences saved.", "success");

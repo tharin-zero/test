@@ -34,8 +34,11 @@ export function createRouter({ outlet, onRouteError } = {}) {
   async function navigate() {
     const currentNavigation = ++navigationId;
     const rawHash = window.location.hash.replace(/^#/, "") || "/";
-    const path = rawHash.split("?")[0] || "/";
-    const route = matchRoute(path);
+    const [path, search = ""] = rawHash.split("?");
+    const routePath = path || "/";
+    const route = matchRoute(routePath);
+    const query = Object.fromEntries(new URLSearchParams(search));
+    const params = { ...(route.params || {}), query };
 
     if (route.redirect) {
       window.location.hash = getHomeRoute();
@@ -67,9 +70,9 @@ export function createRouter({ outlet, onRouteError } = {}) {
       const module = await route.module();
       if (currentNavigation !== navigationId) return;
       activePage = module;
-      outlet.innerHTML = pageLayout(module.render(route.params || {}));
+      outlet.innerHTML = pageLayout(module.render(params));
       focusContent();
-      await module.init?.(route.params || {});
+      await module.init?.(params);
     } catch (error) {
       if (currentNavigation !== navigationId) return;
       console.error("Route loading failed:", error);

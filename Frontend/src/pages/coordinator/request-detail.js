@@ -1,27 +1,219 @@
 import { requestsApi } from "../../api/requests.api.js";
-import { aiApi } from "../../api/ai.api.js";
 import { allocationsApi } from "../../api/allocations.api.js";
+import { sheltersApi } from "../../api/shelters.api.js";
+import { resourcesApi } from "../../api/resources.api.js";
 import { escapeHtml } from "../../utils/dom.js";
 import { showToast } from "../../components/feedback/toast.js";
-const transitions={Submitted:["UnderReview"],UnderReview:["Approved","Rejected"],Approved:["InProgress"],InProgress:["Completed"],Rejected:[],Completed:[]};
-const date=v=>{const d=new Date(v);return Number.isNaN(d.getTime())?"Unknown":d.toLocaleString();};
-export function render(){return `<section class="page-heading"><p class="page-heading__eyebrow">Coordination centre</p><a href="#/coordinator/requests">← Request lookup</a><h1>Assistance request</h1></section><section id="coordinator-request-detail" class="panel"><div class="panel__body"><p class="muted">Loading request…</p></div></section>`;}
-export async function init(params={}){
- const host=document.querySelector("#coordinator-request-detail");if(!params.id){host.innerHTML='<div class="panel__body"><div class="error-message">A request ID is required.</div><div class="action-row"><a class="button button--secondary" href="#/coordinator/requests">Return to request lookup</a></div></div>';return;}
- try{
-  const r=await requestsApi.getById(params.id);const allowed=transitions[r.status]||[];
-  host.innerHTML=`<div class="panel__head"><div><p class="section-label">Request record</p><div class="request-card__top"><h2>${escapeHtml(r.title)}</h2><span class="status-pill">${escapeHtml(r.status)}</span></div></div></div>
-  <div class="panel__body"><p>${escapeHtml(r.description)}</p>
-  <dl class="detail-grid"><div><dt>Request ID</dt><dd>${escapeHtml(r.id)}</dd></div><div><dt>Aid needed</dt><dd>${escapeHtml(r.aidNeeded)}</dd></div><div><dt>Urgency</dt><dd>${escapeHtml(r.urgency)}</dd></div><div><dt>People affected</dt><dd>${escapeHtml(r.peopleAffected)}</dd></div><div><dt>Latitude</dt><dd>${escapeHtml(r.latitude)}</dd></div><div><dt>Longitude</dt><dd>${escapeHtml(r.longitude)}</dd></div><div><dt>Crisis event</dt><dd><a href="#/coordinator/crises/${encodeURIComponent(r.crisisEventId)}">${escapeHtml(r.crisisEventId)}</a></dd></div><div><dt>Submitted</dt><dd>${escapeHtml(date(r.createdAt))}</dd></div></dl>
-  <section class="panel"><div class="panel__head"><h3>Request status</h3></div><div class="panel__body">${allowed.length?`<form id="request-status-form" class="form-grid"><label class="form-field" for="next-status"><span>Move to</span><select id="next-status" name="status">${allowed.map(s=>`<option value="${s}">${s}</option>`).join("")}</select></label><div class="action-row"><button class="button" type="submit">Update status</button></div></form>`:`<div class="empty-state">No further status transition is available from ${escapeHtml(r.status)}.</div>`}</div></section>
-  <section class="panel"><div class="panel__head"><h3>Request allocations</h3></div><div class="panel__body"><div id="request-allocations"><p class="muted">Loading allocations…</p></div><div class="action-row"><button id="allocate-resource" class="button button--secondary" type="button">Allocate matching resource</button><button id="allocate-shelter" class="button button--secondary" type="button">Allocate shelter</button></div><p class="muted">Allocation is performed by the backend. It selects a matching resource or available shelter automatically and only accepts Approved or InProgress requests.</p></div></section>
-  <section class="panel"><div class="panel__head"><h3>Decision support</h3></div><div class="panel__body"><div class="quick-links"><a class="button" href="#/coordinator/ai-review/${encodeURIComponent(r.id)}">AI urgency review</a><a class="button button--secondary" href="#/coordinator/duplicates/${encodeURIComponent(r.id)}">Check duplicates</a></div><form id="resource-match-form" class="form-row"><label class="form-field" for="resource-quantity"><span>Quantity needed</span><input id="resource-quantity" name="quantity" type="number" min="1" max="100000" value="1" required></label><div class="action-row"><button id="resource-match" class="button button--secondary" type="submit">Find resource matches</button></div></form><div id="resource-match-results"></div></div></section></div>`;
-  document.querySelector("#request-status-form")?.addEventListener("submit",async e=>{e.preventDefault();const status=new FormData(e.currentTarget).get("status");if(!window.confirm(`Change request status from ${r.status} to ${status}? The citizen will receive a status notification.`))return;const b=e.currentTarget.querySelector("button");b.disabled=true;try{await requestsApi.changeStatus(r.id,{status});showToast("Request status updated","success");window.location.reload();}catch(err){showToast(err.message,"error");b.disabled=false;}});
-  const allocationsHost=document.querySelector("#request-allocations");
-  async function loadAllocations(){try{const rows=await allocationsApi.list(r.id);allocationsHost.innerHTML=rows.length?`<div class="table-wrap"><table class="data-table"><thead><tr><th scope="col">Allocation ID</th><th scope="col">Type</th><th scope="col">Related record</th><th scope="col">Quantity</th><th scope="col">Date</th></tr></thead><tbody>${rows.map(a=>`<tr><td>${escapeHtml(a.id)}</td><td>${a.shelterId?"Shelter":"Resource"}</td><td>${escapeHtml(a.shelterId||a.resourceId||"")}</td><td>${escapeHtml(a.quantity)}</td><td>${escapeHtml(date(a.allocatedAt))}</td></tr>`).join("")}</tbody></table></div>`:'<div class="empty-state">No allocations have been recorded for this request.</div>';}catch(err){allocationsHost.innerHTML=`<div class="error-message">${escapeHtml(err.message)}</div>`;}}
-  await loadAllocations();
-  for(const [id,method,label] of [["allocate-resource","allocateResource","resource"],["allocate-shelter","allocateShelter","shelter"]]){document.getElementById(id)?.addEventListener("click",async e=>{const b=e.currentTarget;if(!window.confirm(`Ask the backend to allocate a matching ${label} for this request?`))return;b.disabled=true;try{await allocationsApi[method](r.id);showToast(`${label[0].toUpperCase()+label.slice(1)} allocation completed`,"success");await loadAllocations();}catch(err){showToast(err.message,"error");}finally{b.disabled=false;}});}
-  document.querySelector("#resource-match-form")?.addEventListener("submit",async e=>{e.preventDefault();const b=e.currentTarget.querySelector("button");const quantity=Number(new FormData(e.currentTarget).get("quantity"));const results=document.querySelector("#resource-match-results");if(!Number.isInteger(quantity)||quantity<1||quantity>100000){results.innerHTML='<p class="error-message">Enter a quantity from 1 to 100000.</p>';return;}b.disabled=true;results.innerHTML='<p class="muted">Finding resource matches…</p>';try{const data=await aiApi.matchResources(r.id,quantity);const rows=data.recommendations||[];results.innerHTML=`<div class="panel"><div class="panel__head"><p class="section-label">Decision support</p><h4>Suggested matches</h4></div><div class="panel__body">${rows.length?`<div class="table-wrap"><table class="data-table"><thead><tr><th scope="col">Resource</th><th scope="col">Category</th><th scope="col">Available</th><th scope="col">Can fulfil</th><th scope="col">Distance km</th></tr></thead><tbody>${rows.map(x=>`<tr><td>${escapeHtml(x.name)}</td><td>${escapeHtml(x.category)}</td><td>${escapeHtml(x.available)} ${escapeHtml(x.unit||"")}</td><td>${x.canFulfil?"Yes":"No"}</td><td>${escapeHtml(x.distanceKm)}</td></tr>`).join("")}</tbody></table></div>`:'<div class="empty-state">No resource matches were returned.</div>'}<p class="muted">${escapeHtml(data.allocationIsNotAutomatic?"Suggestions only. No resources have been allocated.":"Review these suggestions before taking any separate allocation action.")}</p></div></div>`;}catch(err){results.innerHTML=`<div class="error-message">${escapeHtml(err.message)}</div>`;}finally{b.disabled=false;}});
-  }catch(e){host.innerHTML=`<div class="panel__body"><div class="error-message">${escapeHtml(e.message)}</div><div class="action-row"><a class="button button--secondary" href="#/coordinator/requests">Return to request lookup</a></div></div>`;}
- }
-export function destroy(){}
+import { renderEvidencePanel, initEvidencePanel, destroyEvidencePanel } from "../evidence-panel.js";
+
+const transitions = {
+  Submitted: ["UnderReview"],
+  UnderReview: ["Approved", "Rejected"],
+  Approved: ["InProgress"],
+  InProgress: ["Completed"],
+  Rejected: [],
+  Completed: []
+};
+
+let currentId = null;
+let request = null;
+let shelters = [];
+let resources = [];
+let allocations = [];
+let listeners = [];
+
+const date = value => { const d = new Date(value); return Number.isNaN(d.getTime()) ? "Unknown" : d.toLocaleString(); };
+const esc = escapeHtml;
+const on = (target, event, handler) => { target?.addEventListener(event, handler); listeners.push(() => target?.removeEventListener(event, handler)); };
+const clear = () => { for (const remove of listeners) remove(); listeners = []; destroyEvidencePanel(); };
+
+export function render() {
+  return `<section class="page-heading"><p class="page-heading__eyebrow">Coordination centre</p><a href="#/coordinator/requests">← Request queue</a><h1>Request details</h1></section>
+    <section id="coordinator-request-detail" class="panel"><div class="panel__body"><p class="muted">Loading request details…</p></div></section>`;
+}
+
+function statusForm() {
+  const allowed = transitions[request.status] || [];
+  return `<form id="request-status-form" class="filter-bar">
+    <label class="form-field"><span>Change status</span><select name="status" ${allowed.length ? "" : "disabled"}>${allowed.map(s => `<option value="${esc(s)}">${esc(s)}</option>`).join("")}</select></label>
+    <div class="action-row"><button class="button" type="submit" ${allowed.length ? "" : "disabled"}>Update status</button></div>
+    ${allowed.length ? "" : '<span class="muted">This request is at a final status.</span>'}
+  </form>`;
+}
+
+function shelterForm() {
+  const available = shelters.filter(s => s.isOpen !== false && s.availability === "Available" && s.availableSpaces > 0);
+  return `<form id="shelter-allocation-form" class="form-grid">
+    <label class="form-field"><span>Shelter</span><select name="shelterId" required>${available.map(s => `<option value="${esc(s.id)}">${esc(s.name)}: ${Number(s.availableSpaces)} of ${Number(s.capacity)} spaces free</option>`).join("")}</select></label>
+    <label class="form-field"><span>Spaces to allocate</span><input name="quantity" type="number" min="1" max="100000" value="${Number(request.peopleAffected)}" required></label>
+    <p class="muted" data-remaining></p>
+    <div class="action-row"><button class="button" type="submit" ${available.length ? "" : "disabled"}>Allocate shelter</button><button class="button button--secondary" type="button" data-auto="shelter">Auto-pick shelter</button></div>
+  </form>`;
+}
+
+function resourceForm() {
+  const available = resources.filter(r => r.category === request.aidNeeded && r.quantityAvailable > 0);
+  return `<form id="resource-allocation-form" class="form-grid">
+    <label class="form-field"><span>Resource (${esc(request.aidNeeded)})</span><select name="resourceId" required>${available.map(r => `<option value="${esc(r.id)}">${esc(r.name)}: ${Number(r.quantityAvailable)} ${esc(r.unit)} available</option>`).join("")}</select></label>
+    <label class="form-field"><span>Quantity to allocate</span><input name="quantity" type="number" min="1" max="100000" value="${Number(request.peopleAffected)}" required></label>
+    <p class="muted" data-remaining></p>
+    <div class="action-row"><button class="button" type="submit" ${available.length ? "" : "disabled"}>Allocate resource</button><button class="button button--secondary" type="button" data-auto="resource">Auto-pick resource</button></div>
+  </form>`;
+}
+
+function allocationTable() {
+  if (!allocations.length) return '<div class="empty-state">No allocations have been made for this request.</div>';
+  return `<div class="table-wrap"><table class="data-table"><thead><tr><th scope="col">Type</th><th scope="col">Name</th><th scope="col">Quantity</th><th scope="col">Unit</th><th scope="col">Allocated</th></tr></thead><tbody>${allocations.map(a => {
+    const isShelter = Boolean(a.shelterId);
+    return `<tr><td>${isShelter ? "Shelter" : "Resource"}</td><td>${esc(isShelter ? a.shelterName || a.shelterId : a.resourceName || a.resourceId)}</td><td>${esc(a.quantity)}</td><td>${esc(isShelter ? "spaces" : a.unit || "units")}</td><td>${esc(date(a.allocatedAt))}</td></tr>`;
+  }).join("")}</tbody></table></div>`;
+}
+
+function renderDetail() {
+  const host = document.querySelector("#coordinator-request-detail");
+  clear();
+  host.innerHTML = `<div class="panel__head"><div><p class="section-label">Submitted request</p><div class="request-card__top"><h2>${esc(request.title)}</h2><span class="status-pill status-pill--${esc(String(request.status).toLowerCase())}">${esc(request.status)}</span></div></div></div>
+    <div class="panel__body">
+      <dl class="detail-grid">
+        <div><dt>Aid needed</dt><dd>${esc(request.aidNeeded)}</dd></div>
+        <div><dt>Urgency</dt><dd>${esc(request.urgency)}</dd></div>
+        <div><dt>People affected</dt><dd>${esc(request.peopleAffected)}</dd></div>
+        <div><dt>Requested by</dt><dd>${esc(request.requestedByName || "Citizen")}</dd></div>
+        <div><dt>Submitted</dt><dd>${esc(date(request.createdAt))}</dd></div>
+        <div><dt>Status history</dt><dd><a href="#/coordinator/audit?entityType=AssistanceRequest">Open audit log</a></dd></div>
+      </dl>
+      <p>${esc(request.description)}</p>
+      <section class="panel"><div class="panel__head"><h3>Request status</h3></div><div class="panel__body">${statusForm()}</div></section>
+      <section class="panel"><div class="panel__head"><h3>Allocation tools</h3></div><div class="panel__body">
+        <div id="allocation-error" aria-live="polite"></div>
+        <div class="form-grid"><div><p class="section-label">Shelter allocation</p>${shelterForm()}</div><div><p class="section-label">Resource allocation</p>${resourceForm()}</div></div>
+        <p class="section-label">Current allocations</p><div id="request-allocations">${allocationTable()}</div>
+      </div></section>
+      <section class="panel"><div class="panel__head"><h3>Decision support</h3></div><div class="panel__body"><div class="action-row">
+        <a class="button button--secondary" href="#/coordinator/ai-review/${encodeURIComponent(request.id)}">AI urgency review</a>
+        <a class="button button--secondary" href="#/coordinator/duplicates/${encodeURIComponent(request.id)}">Check duplicates</a>
+      </div></div></section>
+      ${renderEvidencePanel()}
+    </div>`;
+  bindForms();
+  initEvidencePanel(currentId);
+}
+
+function showAllocationError(error) {
+  document.querySelector("#allocation-error").innerHTML = `<div class="error-message alert" role="alert">${esc(error.message)}</div>`;
+  showToast(error.message, "error");
+}
+
+function updateHint(form, kind) {
+  const host = form.querySelector("[data-remaining]");
+  const select = form.elements[kind === "shelter" ? "shelterId" : "resourceId"];
+  const quantity = Number(form.elements.quantity.value) || 0;
+  const selected = kind === "shelter"
+    ? shelters.find(s => s.id === select.value)
+    : resources.find(r => r.id === select.value);
+  if (!selected) { host.textContent = ""; return; }
+  const available = kind === "shelter" ? Number(selected.availableSpaces) : Number(selected.quantityAvailable);
+  const remaining = available - quantity;
+  host.textContent = remaining >= 0
+    ? `Remaining after allocation: ${remaining} ${kind === "shelter" ? "spaces" : esc(selected.unit || "units")}`
+    : `Not enough available: short by ${Math.abs(remaining)} ${kind === "shelter" ? "spaces" : esc(selected.unit || "units")}`;
+}
+
+function bindForms() {
+  on(document.querySelector("#request-status-form"), "submit", async event => {
+    event.preventDefault();
+    const button = event.currentTarget.querySelector("button");
+    button.disabled = true;
+    try {
+      const next = String(new FormData(event.currentTarget).get("status"));
+      if (!window.confirm(`Change request status to ${next}?`)) { button.disabled = false; return; }
+      await requestsApi.changeStatus(request.id, { status: next });
+      showToast("Request status updated.", "success");
+      await load();
+    } catch (error) {
+      showToast(error.message, "error");
+      button.disabled = false;
+    }
+  });
+
+  for (const kind of ["shelter", "resource"]) {
+    const form = document.querySelector(`#${kind}-allocation-form`);
+    if (!form) continue;
+    on(form, "input", () => updateHint(form, kind));
+    on(form, "change", () => updateHint(form, kind));
+    on(form, "submit", async event => {
+      event.preventDefault();
+      const data = new FormData(form);
+      const body = {
+        [`${kind}Id`]: String(data.get(`${kind}Id`)),
+        quantity: Number(data.get("quantity"))
+      };
+      if (!body.quantity || body.quantity <= 0) {
+        showAllocationError(new Error("Enter a quantity greater than zero."));
+        return;
+      }
+      const button = form.querySelector('[type="submit"]');
+      button.disabled = true;
+      document.querySelector("#allocation-error").innerHTML = "";
+      try {
+        await (kind === "shelter" ? allocationsApi.allocateShelter(request.id, body) : allocationsApi.allocateResource(request.id, body));
+        showToast(`${kind === "shelter" ? "Shelter" : "Resource"} allocated.`, "success");
+        await load();
+      } catch (error) {
+        showAllocationError(error);
+        button.disabled = false;
+      }
+    });
+    updateHint(form, kind);
+  }
+
+  on(document.querySelector("#coordinator-request-detail"), "click", async event => {
+    const button = event.target.closest("[data-auto]");
+    if (!button) return;
+    button.disabled = true;
+    try {
+      await (button.dataset.auto === "shelter"
+        ? allocationsApi.allocateShelter(request.id)
+        : allocationsApi.allocateResource(request.id));
+      showToast("Automatic allocation completed.", "success");
+      await load();
+    } catch (error) {
+      showAllocationError(error);
+      button.disabled = false;
+    }
+  });
+}
+
+async function load() {
+  const host = document.querySelector("#coordinator-request-detail");
+  if (!host || !currentId) return;
+  host.innerHTML = '<div class="panel__body"><p class="muted">Loading request details…</p></div>';
+  clear();
+  try {
+    const [loadedRequest, loadedShelters, loadedResources, loadedAllocations] = await Promise.all([
+      requestsApi.getById(currentId), sheltersApi.list(), resourcesApi.list(), allocationsApi.list(currentId)
+    ]);
+    request = loadedRequest;
+    shelters = Array.isArray(loadedShelters) ? loadedShelters : [];
+    resources = Array.isArray(loadedResources) ? loadedResources : [];
+    allocations = Array.isArray(loadedAllocations) ? loadedAllocations : [];
+    renderDetail();
+  } catch (error) {
+    host.innerHTML = `<div class="panel__body"><div class="error-message alert">${esc(error.message)}</div><div class="action-row"><a class="button button--secondary" href="#/coordinator/requests">Return to request queue</a></div></div>`;
+  }
+}
+
+export async function init(params = {}) {
+  currentId = params.id;
+  if (!currentId || !/^[0-9a-f-]{36}$/i.test(currentId)) {
+    document.querySelector("#coordinator-request-detail").innerHTML = '<div class="panel__body"><div class="error-message">The request ID is invalid.</div></div>';
+    return;
+  }
+  await load();
+}
+
+export function destroy() {
+  clear();
+  currentId = null;
+  request = null;
+}

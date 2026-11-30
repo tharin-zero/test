@@ -42,7 +42,8 @@ const staffGroups = [
       { path: "/coordinator/resources", label: "Resources", icon: "layers" },
       { path: "/coordinator/shelters", label: "Shelters", icon: "shelter" },
       { path: "/coordinator/volunteers", label: "Volunteers", icon: "users" },
-      { path: "/coordinator/assignments", label: "Assignments", icon: "clipboard" }
+       { path: "/coordinator/assignments", label: "Assignments", icon: "clipboard" },
+       { path: "/coordinator/donations", label: "Donations", icon: "chart" }
     ]
   },
   {
@@ -91,6 +92,7 @@ const pageLabels = {
   "/coordinator/shelters": "Shelters",
   "/coordinator/volunteers": "Volunteers",
   "/coordinator/assignments": "Assignments",
+  "/coordinator/donations": "Donations",
   "/coordinator/reports": "Reports",
   "/coordinator/decision-support": "Decision support",
   "/admin/dashboard": "Admin overview",

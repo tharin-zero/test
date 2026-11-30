@@ -121,35 +121,96 @@ function volunteerSection(result) {
   ));
 }
 
+const statusValues = ["Submitted", "UnderReview", "Approved", "Rejected", "InProgress", "Completed"];
+const urgencyValues = ["Low", "Medium", "High", "Critical"];
+const aidValues = ["Food", "Water", "Medicine", "Clothing", "Shelter", "Hygiene", "Other"];
+let requestFilters = {};
+let filterListener = null;
+
+function filterForm() {
+  return `<section class="panel"><div class="panel__head"><div><p class="section-label">Request distribution</p><h2>Filter request report</h2></div></div><div class="panel__body">
+    <form id="report-filter" class="filter-bar">
+      <label class="form-field"><span>Status</span><select name="status"><option value="">All</option>${statusValues.map(value => `<option value="${esc(value)}">${esc(value)}</option>`).join("")}</select></label>
+      <label class="form-field"><span>Urgency</span><select name="urgency"><option value="">All</option>${urgencyValues.map(value => `<option value="${esc(value)}">${esc(value)}</option>`).join("")}</select></label>
+      <label class="form-field"><span>Aid type</span><select name="aidNeeded"><option value="">All</option>${aidValues.map(value => `<option value="${esc(value)}">${esc(value)}</option>`).join("")}</select></label>
+      <label class="form-field"><span>From (local time)</span><input name="fromUtc" type="datetime-local"></label>
+      <label class="form-field"><span>To (local time)</span><input name="toUtc" type="datetime-local"></label>
+      <div class="action-row"><button class="button" type="submit">Apply filters</button><button class="button button--secondary" type="reset">Clear</button></div>
+    </form>
+  </div></section>`;
+}
+
+function toUtc(value) {
+  if (!value) return undefined;
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? undefined : date.toISOString();
+}
+
 export function render() {
   return `<section class="page-heading"><h1>Operational reports</h1><p>Platform metrics and operational distributions taken directly from the report endpoints.</p></section>
+    ${filterForm()}
     <div id="reports-content" class="workspace-grid" aria-live="polite">${loading("Loading operational reports…")}</div>`;
 }
 
 export async function init() {
   const host = document.querySelector("#reports-content");
-  if (!host) return;
-  const [overviewResult, requestsResult, resourcesResult, volunteersResult] = await Promise.allSettled([
-    reportsApi.getOverview(),
-    reportsApi.getRequestSummary(),
-    reportsApi.getResourceReport(),
-    reportsApi.getVolunteerReport()
-  ]);
-  const sources = [
-    ["Overview", overviewResult],
-    ["Request summary", requestsResult],
-    ["Resource report", resourcesResult],
-    ["Volunteer report", volunteersResult]
-  ];
-  const failures = sources
-    .filter(([, result]) => result.status === "rejected")
-    .map(([label, result]) => `${label}: ${result.reason?.message || "The request failed."}`);
-  host.innerHTML = `${failures.length ? `<div class="alert" role="alert">Some report sources could not be loaded. ${esc(failures.join(" "))}</div>` : ""}
-    ${overviewSection(overviewResult)}
-    ${requestSection(requestsResult)}
-    ${resourceSection(resourcesResult)}
-    ${volunteerSection(volunteersResult)}
-    <p class="muted">Values, statuses and counts are shown as returned by the backend; no estimates are added.</p>`;
+  const form = document.querySelector("#report-filter");
+  if (!host || !form) return;
+
+  async function load() {
+    host.innerHTML = loading("Loading operational reports…");
+    const [overviewResult, requestsResult, resourcesResult, volunteersResult] = await Promise.allSettled([
+      reportsApi.getOverview(),
+      reportsApi.getRequestSummary(requestFilters),
+      reportsApi.getResourceReport(),
+      reportsApi.getVolunteerReport()
+    ]);
+    const sources = [
+      ["Overview", overviewResult],
+      ["Request summary", requestsResult],
+      ["Resource report", resourcesResult],
+      ["Volunteer report", volunteersResult]
+    ];
+    const failures = sources
+      .filter(([, result]) => result.status === "rejected")
+      .map(([label, result]) => `${label}: ${result.reason?.message || "The request failed."}`);
+    const applied = Object.entries(requestFilters).filter(([, value]) => value).map(([key, value]) => `${key}: ${value}`);
+    host.innerHTML = `${failures.length ? `<div class="alert" role="alert">Some report sources could not be loaded. ${esc(failures.join(" "))}</div>` : ""}
+      ${overviewSection(overviewResult)}
+      ${requestSection(requestsResult)}
+      ${resourceSection(resourcesResult)}
+      ${volunteerSection(volunteersResult)}
+      <p class="muted">${applied.length ? `Active request filters — ${esc(applied.join(", "))}. ` : ""}Values, statuses and counts are shown as returned by the backend; no estimates are added.</p>`;
+  }
+
+  const onSubmit = async event => {
+    event.preventDefault();
+    const data = new FormData(form);
+    requestFilters = {
+      status: String(data.get("status") || ""),
+      urgency: String(data.get("urgency") || ""),
+      aidNeeded: String(data.get("aidNeeded") || ""),
+      fromUtc: toUtc(data.get("fromUtc")),
+      toUtc: toUtc(data.get("toUtc"))
+    };
+    await load();
+  };
+  const onReset = async () => {
+    requestFilters = {};
+    setTimeout(load, 0);
+  };
+  form.addEventListener("submit", onSubmit);
+  form.addEventListener("reset", onReset);
+  filterListener = () => {
+    form.removeEventListener("submit", onSubmit);
+    form.removeEventListener("reset", onReset);
+  };
+
+  await load();
 }
 
-export function destroy() {}
+export function destroy() {
+  filterListener?.();
+  filterListener = null;
+  requestFilters = {};
+}

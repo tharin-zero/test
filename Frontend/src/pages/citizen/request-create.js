@@ -62,8 +62,9 @@ export function render() {
         </label>
       </fieldset>
 
-      <div id="request-error" role="alert"></div>
-      <div class="request-form__actions">
+       <div id="request-error" role="alert"></div>
+       <p class="muted">After submitting, you can attach a PDF, JPG or PNG on the request details page to help coordinators verify your request.</p>
+       <div class="request-form__actions">
         <a class="button button--secondary" href="#/citizen/requests">Cancel</a>
         <button class="button button--primary" type="submit" disabled>Submit request</button>
       </div>

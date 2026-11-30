@@ -2,12 +2,19 @@ import { aiApi } from "../../api/ai.api.js";
 import { requestsApi } from "../../api/requests.api.js";
 import { escapeHtml } from "../../utils/dom.js";
 import { showToast } from "../../components/feedback/toast.js";
+import { renderRequestList, initRequestList, destroyRequestList } from "./request-list.js";
 const urgencies=["Low","Medium","High","Critical"];
 const date=v=>{const d=new Date(v);return Number.isNaN(d.getTime())?"Unknown":d.toLocaleString();};
 function renderRecommendation(x){return `<div class="form-grid"><p class="section-label">Recommendation</p><dl class="detail-grid"><div><dt>Suggested urgency</dt><dd>${escapeHtml(x.suggestedUrgency)}</dd></div><div><dt>Confidence</dt><dd>${escapeHtml(x.confidence)}</dd></div><div><dt>Review status</dt><dd>${escapeHtml(x.decision)}</dd></div><div><dt>Created</dt><dd>${escapeHtml(date(x.createdAt))}</dd></div><div><dt>Final urgency</dt><dd>${escapeHtml(x.finalUrgency??"Not set")}</dd></div><div><dt>Reviewed at</dt><dd>${escapeHtml(x.reviewedAt?date(x.reviewedAt):"Not reviewed")}</dd></div></dl></div><div class="form-grid"><p class="section-label">Assessment rationale</p><p>${escapeHtml(x.rationale)}</p></div>${x.reviewReason?`<div class="form-grid"><p class="section-label">Human review reason</p><p>${escapeHtml(x.reviewReason)}</p></div>`:""}`;}
-export function render(){return `<section class="page-heading"><p class="page-heading__eyebrow">Coordination centre</p><a id="back-request" href="#/coordinator/requests">← Request lookup</a><h1>AI urgency assessment and human review</h1><p>The recommendation is advisory. An authorized coordinator records the final decision.</p></section><section id="ai-review-content" class="panel"><div class="panel__body"><p class="muted">Loading request and review…</p></div></section>`;}
+export function render(params={}){
+  if(!params.requestId) return renderRequestList({title:"AI review queue",subtitle:"Requests waiting for urgency review. Open one to run the assessment and record a decision.",queueOnly:true});
+  return `<section class="page-heading"><p class="page-heading__eyebrow">Coordination centre</p><a id="back-request" href="#/coordinator/requests">← Request queue</a><h1>AI urgency assessment and human review</h1><p>The recommendation is advisory. An authorized coordinator records the final decision.</p></section><section id="ai-review-content" class="panel"><div class="panel__body"><p class="muted">Loading request and review…</p></div></section>`;
+}
 export async function init(params={}){
-  const host=document.querySelector("#ai-review-content");const id=params.requestId;if(!id){host.innerHTML=`<div class="panel__head"><div><p class="section-label">Decision support</p><h2>Open an AI review</h2></div></div><div class="panel__body"><form id="ai-request-lookup" class="form-grid"><label class="form-field" for="ai-request-id"><span>Assistance request ID</span><input id="ai-request-id" name="id" required pattern="[0-9a-fA-F-]{36}"></label><div class="action-row"><button class="button" type="submit">Open AI review</button></div></form></div>`;document.querySelector("#ai-request-lookup")?.addEventListener("submit",e=>{e.preventDefault();const value=String(new FormData(e.currentTarget).get("id")||"").trim();if(/^[0-9a-f-]{36}$/i.test(value))window.location.hash=`/coordinator/ai-review/${encodeURIComponent(value)}`;});return;}document.querySelector("#back-request").href=`#/coordinator/requests/${encodeURIComponent(id)}`;
+  const id=params.requestId;
+  if(!id){await initRequestList({queueOnly:true});return;}
+  const host=document.querySelector("#ai-review-content");
+  document.querySelector("#back-request").href=`#/coordinator/requests/${encodeURIComponent(id)}`;
   try{
    const request=await requestsApi.getById(id);let review=null;try{review=await aiApi.getLatestReview(id);}catch(e){if(e.status!==404)throw e;}
    const show=()=>{host.innerHTML=`<div class="panel__head"><div><p class="section-label">Request review</p><h2>${escapeHtml(request.title)}</h2><p class="muted">Current request urgency: ${escapeHtml(request.urgency)} · ${escapeHtml(request.peopleAffected)} people affected</p></div></div>
@@ -19,6 +26,6 @@ export async function init(params={}){
    document.querySelector("#human-decision")?.addEventListener("submit",async e=>{e.preventDefault();const d=new FormData(e.currentTarget);const decision=d.get("decision");const reason=String(d.get("reason")||"").trim();if(decision==="Overridden"&&!reason){showToast("A reason is required when overriding the recommendation.","error");return;}if(!window.confirm(`Submit human decision: ${decision}? This review cannot be changed afterwards.`))return;const b=e.currentTarget.querySelector("button");b.disabled=true;try{review=await aiApi.submitHumanDecision(id,{decision,finalUrgency:decision==="Overridden"?d.get("finalUrgency"):null,reason:reason||null});show();showToast("Human decision recorded","success");}catch(err){showToast(err.message,"error");b.disabled=false;}});
    };
    show();
-  }catch(e){host.innerHTML=`<div class="panel__body"><div class="error-message">${escapeHtml(e.message)}</div><div class="action-row"><a class="button button--secondary" href="#/coordinator/requests">Return to request lookup</a></div></div>`;}
- }
-export function destroy(){}
+  }catch(e){host.innerHTML=`<div class="panel__body"><div class="error-message">${escapeHtml(e.message)}</div><div class="action-row"><a class="button button--secondary" href="#/coordinator/requests">Return to request queue</a></div></div>`;}
+}
+export function destroy(){destroyRequestList();}
