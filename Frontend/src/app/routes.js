@@ -32,6 +32,7 @@ export const routes = [
   { path: "/coordinator/resources/:id", roles: [USER_ROLES.COORDINATOR, USER_ROLES.ADMIN], module: () => import("../pages/coordinator/resources.js") },
   { path: "/coordinator/shelters/:id", roles: [USER_ROLES.COORDINATOR, USER_ROLES.ADMIN], module: () => import("../pages/coordinator/shelters.js") },
   { path: "/coordinator/reports", roles: [USER_ROLES.COORDINATOR, USER_ROLES.ADMIN], module: () => import("../pages/coordinator/reports.js") },
+  { path: "/coordinator/decision-support", roles: [USER_ROLES.COORDINATOR, USER_ROLES.ADMIN], module: () => import("../pages/coordinator/decision-support.js") },
 
   { path: "/volunteer/dashboard", roles: [USER_ROLES.VOLUNTEER], module: () => import("../pages/volunteer/dashboard.js") },
   { path: "/volunteer/profile", roles: [USER_ROLES.VOLUNTEER], module: () => import("../pages/volunteer/profile.js") },

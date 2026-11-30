@@ -6,7 +6,7 @@ const navigation = {
   Volunteer: [{ group: "Volunteer space", items: [["Dashboard","/volunteer/dashboard","grid"],["My assignments","/volunteer/assignments","clipboard"],["Availability","/volunteer/availability","calendar"],["My profile","/volunteer/profile","user"]] }],
   Coordinator: [
     { group: "Operations", items: [["Dashboard","/coordinator/dashboard","grid"],["Crisis events","/coordinator/crises","alert"],["Assistance requests","/coordinator/requests","clipboard"],["AI review","/coordinator/ai-review","spark"],["Resources","/coordinator/resources","box"],["Shelters","/coordinator/shelters","home"],["Volunteers","/coordinator/volunteers","users"],["Assignments","/coordinator/assignments","calendar"]] },
-    { group: "Insights", items: [["Reports","/coordinator/reports","chart"],["Audit history","/coordinator/audit","history"]] }
+    { group: "Insights", items: [["Reports","/coordinator/reports","chart"],["Decision support","/coordinator/decision-support","spark"],["Audit history","/coordinator/audit","history"]] }
   ],
   Admin: [
     { group: "Administration", items: [["Admin dashboard","/admin/dashboard","grid"],["User management","/admin/users","users"]] },

@@ -5,7 +5,7 @@ const titles = [
   ["/citizen/dashboard","Dashboard"],["/citizen/requests/new","New assistance request"],["/citizen/requests","My requests"],["/citizen/notifications","Notifications"],["/citizen/profile","My profile"],
   ["/volunteer/dashboard","Dashboard"],["/volunteer/assignments","My assignments"],["/volunteer/availability","Availability"],["/volunteer/profile","My profile"],
   ["/admin/dashboard","Administration"],["/admin/users","User management"],
-  ["/coordinator/dashboard","Operations overview"],["/coordinator/crises","Crisis events"],["/coordinator/requests","Assistance requests"],["/coordinator/ai-review","AI review"],["/coordinator/duplicates","Duplicate review"],["/coordinator/resources","Resource management"],["/coordinator/shelters","Shelter management"],["/coordinator/volunteers","Volunteer management"],["/coordinator/assignments","Assignments"],["/coordinator/reports","Reports and decision support"],["/coordinator/audit","Audit history"]
+  ["/coordinator/dashboard","Operations overview"],["/coordinator/crises","Crisis events"],["/coordinator/requests","Assistance requests"],["/coordinator/ai-review","AI review"],["/coordinator/duplicates","Duplicate review"],["/coordinator/resources","Resource management"],["/coordinator/shelters","Shelter management"],["/coordinator/volunteers","Volunteer management"],["/coordinator/assignments","Assignments"],["/coordinator/reports","Operational reports"],["/coordinator/decision-support","Decision support"],["/coordinator/audit","Audit history"]
 ];
 function pageTitle() {
   const path = (window.location.hash.replace(/^#/, "").split("?")[0] || "/").replace(/\/$/, "") || "/";
