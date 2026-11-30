@@ -1,6 +1,7 @@
 // Paths below are verified against src/Api/Controllers in the supplied backend.
 export const endpoints = Object.freeze({
   auth: { login: "/api/auth/login", register: "/api/auth/register" },
+  citizenProfile: "/api/users/me",
   requests: { collection: "/api/requests", mine: "/api/requests/mine", byId: (id) => `/api/requests/${id}`, status: (id) => `/api/requests/${id}/status` },
   crises: { collection: "/api/crisisevents", byId: (id) => `/api/crisisevents/${id}`, activation: (id) => `/api/crisisevents/${id}/activation` },
   aiReview: { collection: (requestId) => `/api/requests/${requestId}/ai-review`, decision: (requestId) => `/api/requests/${requestId}/ai-review/decision` },

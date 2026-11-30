@@ -15,7 +15,7 @@ namespace Api.Controllers;
 public class NotificationsController : ControllerBase
 {
     private static readonly Regex E164PhoneNumber =
-        new(@"^\\+[1-9]\\d{7,14}$", RegexOptions.Compiled);
+        new(@"^\+[1-9]\d{7,14}$", RegexOptions.Compiled);
 
     private readonly NotificationService _service;
     private readonly AppDbContext _db;

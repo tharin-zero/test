@@ -1,5 +1,23 @@
-import { createPlaceholderPage } from "../pageFactory.js";
-const page = createPlaceholderPage("AI review", "Review recommendations and record human decisions.");
-export const render = page.render;
-export const init = page.init;
-export const destroy = page.destroy;
+import { aiApi } from "../../api/ai.api.js";
+import { requestsApi } from "../../api/requests.api.js";
+import { escapeHtml } from "../../utils/dom.js";
+import { showToast } from "../../components/feedback/toast.js";
+const urgencies=["Low","Medium","High","Critical"];
+const date=v=>{const d=new Date(v);return Number.isNaN(d.getTime())?"Unknown":d.toLocaleString();};
+function renderRecommendation(x){return `<dl class="detail-grid"><div><dt>Suggested urgency</dt><dd>${escapeHtml(x.suggestedUrgency)}</dd></div><div><dt>Confidence</dt><dd>${escapeHtml(x.confidence)}</dd></div><div><dt>Review status</dt><dd>${escapeHtml(x.decision)}</dd></div><div><dt>Created</dt><dd>${escapeHtml(date(x.createdAt))}</dd></div><div><dt>Final urgency</dt><dd>${escapeHtml(x.finalUrgency??"Not set")}</dd></div><div><dt>Reviewed at</dt><dd>${escapeHtml(x.reviewedAt?date(x.reviewedAt):"Not reviewed")}</dd></div></dl><h3>Assessment rationale</h3><p>${escapeHtml(x.rationale)}</p>${x.reviewReason?`<h3>Human review reason</h3><p>${escapeHtml(x.reviewReason)}</p>`:""}`;}
+export function render(){return `<section class="page-heading"><a id="back-request" href="#/coordinator/requests">← Request lookup</a><h1>AI urgency assessment and human review</h1><p>The recommendation is advisory. An authorized coordinator records the final decision.</p></section><section id="ai-review-content" class="panel"><p class="muted">Loading request and review…</p></section>`;}
+export async function init(params={}){
+ const host=document.querySelector("#ai-review-content");const id=params.requestId;if(!id){host.innerHTML=`<form id="ai-request-lookup"><div class="form-field"><label for="ai-request-id">Assistance request ID</label><input id="ai-request-id" name="id" required pattern="[0-9a-fA-F-]{36}"></div><button class="button" type="submit">Open AI review</button></form>`;document.querySelector("#ai-request-lookup")?.addEventListener("submit",e=>{e.preventDefault();const value=String(new FormData(e.currentTarget).get("id")||"").trim();if(/^[0-9a-f-]{36}$/i.test(value))window.location.hash=`/coordinator/ai-review/${encodeURIComponent(value)}`;});return;}document.querySelector("#back-request").href=`#/coordinator/requests/${encodeURIComponent(id)}`;
+ try{
+  const request=await requestsApi.getById(id);let review=null;try{review=await aiApi.getLatestReview(id);}catch(e){if(e.status!==404)throw e;}
+  const show=()=>{host.innerHTML=`<h2>${escapeHtml(request.title)}</h2><p class="muted">Current request urgency: ${escapeHtml(request.urgency)} · ${escapeHtml(request.peopleAffected)} people affected</p>${review?`<section class="panel"><h3>Latest assessment</h3>${renderRecommendation(review)}</section>`:`<p class="empty-state">No AI review exists for this request yet.</p>`}
+  ${!review||review.decision!=="Pending"?`<button id="trigger-review" class="button" type="button">${review?"Generate a new assessment":"Run urgency assessment"}</button>`:`<section class="panel"><h3>Record human decision</h3><form id="human-decision"><div class="form-field"><label for="decision">Decision</label><select id="decision" name="decision"><option value="Approved">Approve recommendation</option><option value="Overridden">Override recommendation</option><option value="Rejected">Reject recommendation</option></select></div><div class="form-field" id="final-urgency-field" hidden><label for="final-urgency">Final urgency</label><select id="final-urgency" name="finalUrgency">${urgencies.map(u=>`<option>${u}</option>`).join("")}</select></div><div class="form-field"><label for="decision-reason">Reason (required for override)</label><textarea id="decision-reason" name="reason" maxlength="2000"></textarea></div><button class="button" type="submit">Save human decision</button></form></section>`}
+  <p class="muted">The current backend classifier is a rule-based placeholder. It uses the number of people affected, assigns fixed confidence 0.5, and does not call an external AI or machine-learning model.</p>`;
+  const decision=document.querySelector("#decision");decision?.addEventListener("change",()=>{document.querySelector("#final-urgency-field").hidden=decision.value!=="Overridden";});
+  document.querySelector("#trigger-review")?.addEventListener("click",async e=>{const b=e.currentTarget;b.disabled=true;b.textContent="Assessing…";try{review=await aiApi.createReview(id);show();showToast("Urgency assessment created","success");}catch(err){showToast(err.message,"error");b.disabled=false;b.textContent="Run urgency assessment";}});
+  document.querySelector("#human-decision")?.addEventListener("submit",async e=>{e.preventDefault();const d=new FormData(e.currentTarget);const decision=d.get("decision");const reason=String(d.get("reason")||"").trim();if(decision==="Overridden"&&!reason){showToast("A reason is required when overriding the recommendation.","error");return;}if(!window.confirm(`Submit human decision: ${decision}? This review cannot be changed afterwards.`))return;const b=e.currentTarget.querySelector("button");b.disabled=true;try{review=await aiApi.submitHumanDecision(id,{decision,finalUrgency:decision==="Overridden"?d.get("finalUrgency"):null,reason:reason||null});show();showToast("Human decision recorded","success");}catch(err){showToast(err.message,"error");b.disabled=false;}});
+  };
+  show();
+ }catch(e){host.innerHTML=`<div class="error-message">${escapeHtml(e.message)}</div><a href="#/coordinator/requests">Return to request lookup</a>`;}
+}
+export function destroy(){}

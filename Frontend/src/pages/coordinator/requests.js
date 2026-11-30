@@ -1,5 +1,6 @@
-import { createPlaceholderPage } from "../pageFactory.js";
-const page = createPlaceholderPage("Assistance requests", "Review and coordinate incoming assistance requests.");
-export const render = page.render;
-export const init = page.init;
-export const destroy = page.destroy;
+import { requestsApi } from "../../api/requests.api.js";
+import { escapeHtml } from "../../utils/dom.js";
+export function render(){return `<section class="page-heading"><h1>Incoming assistance requests</h1><p>Look up a request using its ID to inspect it and access coordination tools.</p></section>
+<section class="panel"><h2>Find a request</h2><form id="request-lookup"><div class="form-field"><label for="request-id">Assistance request ID</label><input id="request-id" name="id" placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx" required pattern="[0-9a-fA-F-]{36}"></div><button class="button" type="submit">Open request</button></form><p class="muted">Backend limitation: there is currently no coordinator endpoint to list or filter all incoming requests. The available request endpoint retrieves one request by ID.</p><div id="request-lookup-result" aria-live="polite"></div></section>`;}
+export function init(){document.querySelector("#request-lookup")?.addEventListener("submit",async e=>{e.preventDefault();const id=new FormData(e.currentTarget).get("id").trim();const host=document.querySelector("#request-lookup-result");if(!/^[0-9a-f-]{36}$/i.test(id)){host.innerHTML='<p class="error-message">Enter a valid request ID.</p>';return;}const button=e.currentTarget.querySelector("button");button.disabled=true;host.innerHTML='<p class="muted">Looking up request…</p>';try{const item=await requestsApi.getById(id);host.innerHTML=`<article class="request-card"><div class="request-card__top"><h3>${escapeHtml(item.title)}</h3><span class="status-pill">${escapeHtml(item.status)}</span></div><p>${escapeHtml(item.description)}</p><div class="request-meta"><span>Aid: ${escapeHtml(item.aidNeeded)}</span><span>People affected: ${escapeHtml(item.peopleAffected)}</span><span>Urgency: ${escapeHtml(item.urgency)}</span></div><a class="button" href="#/coordinator/requests/${encodeURIComponent(item.id)}">Open request details</a></article>`;}catch(err){host.innerHTML=`<div class="error-message">${escapeHtml(err.message)}</div>`;}finally{button.disabled=false;}});}
+export function destroy(){}

@@ -5,6 +5,21 @@ import { loader } from "../components/common/loader.js";
 import { errorMessage } from "../components/feedback/errorMessage.js";
 import { authService } from "../services/auth.service.js";
 
+function matchRoute(path) {
+  for (const route of routes) {
+    const names = [];
+    const pattern = route.path.split("/").map((part) => {
+      if (part.startsWith(":")) { names.push(part.slice(1)); return "([^/]+)"; }
+      return part.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    }).join("/");
+    const match = path.match(new RegExp(`^${pattern}/?$`));
+    if (!match) continue;
+    const params = Object.fromEntries(names.map((name, index) => [name, decodeURIComponent(match[index + 1])]));
+    return { ...route, params };
+  }
+  return routes.find((item) => item.path === "/not-found");
+}
+
 export function createRouter({ outlet, onRouteError } = {}) {
   if (!outlet) throw new Error("Router requires an application outlet.");
   let activePage = null;
@@ -14,9 +29,8 @@ export function createRouter({ outlet, onRouteError } = {}) {
     const currentNavigation = ++navigationId;
     const rawHash = window.location.hash.replace(/^#/, "") || "/";
     const path = rawHash.split("?")[0] || "/";
-    let route = routes.find((item) => item.path === path);
+    const route = matchRoute(path);
 
-    if (!route) route = routes.find((item) => item.path === "/not-found");
     if (route.redirect) {
       window.location.hash = getHomeRoute();
       return;
@@ -24,6 +38,10 @@ export function createRouter({ outlet, onRouteError } = {}) {
     if (route.action === "logout") {
       authService.logout();
       window.location.hash = "/login";
+      return;
+    }
+    if (route.guestOnly && authService.isAuthenticated()) {
+      window.location.hash = getHomeRoute();
       return;
     }
 
@@ -42,10 +60,9 @@ export function createRouter({ outlet, onRouteError } = {}) {
       outlet.innerHTML = pageLayout(loader());
       const module = await route.module();
       if (currentNavigation !== navigationId) return;
-
       activePage = module;
-      outlet.innerHTML = pageLayout(module.render(), { navigation: [] });
-      await module.init?.();
+      outlet.innerHTML = pageLayout(module.render(route.params || {}), { navigation: [] });
+      await module.init?.(route.params || {});
     } catch (error) {
       if (currentNavigation !== navigationId) return;
       console.error("Route loading failed:", error);
@@ -54,15 +71,18 @@ export function createRouter({ outlet, onRouteError } = {}) {
     }
   }
 
-  window.addEventListener("hashchange", navigate);
-  window.addEventListener("auth:unauthorized", () => {
+  function handleUnauthorized() {
     if (window.location.hash !== "#/login") window.location.hash = "/login";
-  });
+  }
+
+  window.addEventListener("hashchange", navigate);
+  window.addEventListener("auth:unauthorized", handleUnauthorized);
 
   return {
     start: navigate,
     async destroy() {
       window.removeEventListener("hashchange", navigate);
+      window.removeEventListener("auth:unauthorized", handleUnauthorized);
       try { await activePage?.destroy?.(); } catch (error) { console.error(error); }
       activePage = null;
     },

@@ -1,5 +1,5 @@
-import { createPlaceholderPage } from "../pageFactory.js";
-const page = createPlaceholderPage("Volunteer dashboard", "Volunteer profile and activity overview.");
-export const render = page.render;
-export const init = page.init;
-export const destroy = page.destroy;
+import { volunteersApi } from "../../api/volunteers.api.js";
+import { esc,errorHtml,loading,empty } from "../phase4-ui.js";
+export function render(){return `<section class="page-heading"><h1>Volunteer dashboard</h1><p>Your volunteer profile and assigned work.</p></section><div id="volunteer-home">${loading()}</div>`;}
+export async function init(){const host=document.querySelector("#volunteer-home");try{const [profile,assignments]=await Promise.all([volunteersApi.getMyProfile(),volunteersApi.getAssignments()]);host.innerHTML=`<section class="panel"><h2>${esc(profile.fullName)}</h2><p>Profile status: <strong>${esc(profile.status)}</strong></p><p>${esc(profile.phone)} · ${esc(profile.address)}</p><p>Skills: ${esc((profile.skills||[]).map(s=>s.name).join(", ")||"Not added")}</p><p><a href="#/volunteer/profile">Manage profile</a> · <a href="#/volunteer/availability">Manage availability</a> · <a href="#/volunteer/assignments">My assignments (${assignments.length})</a></p></section>`;}catch(e){host.innerHTML=e.status===404?`<section class="panel"><h2>Volunteer profile not set up</h2><p>Create your volunteer profile to get started.</p><a class="button" href="#/volunteer/profile">Create profile</a></section>`:errorHtml(e);}}
+export function destroy(){}
