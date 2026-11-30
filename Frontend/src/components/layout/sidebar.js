@@ -2,12 +2,8 @@ import { sessionService } from "../../services/session.service.js";
 import { escapeHtml } from "../../utils/dom.js";
 
 const navigation = {
-  Citizen: [
-    { group: "My space", items: [["Dashboard","/citizen/dashboard","grid"],["My requests","/citizen/requests","clipboard"],["New request","/citizen/requests/new","plus"],["Notifications","/citizen/notifications","bell"],["My profile","/citizen/profile","user"]] }
-  ],
-  Volunteer: [
-    { group: "Volunteer space", items: [["Dashboard","/volunteer/dashboard","grid"],["My assignments","/volunteer/assignments","clipboard"],["Availability","/volunteer/availability","calendar"],["My profile","/volunteer/profile","user"]] }
-  ],
+  Citizen: [{ group: "My space", items: [["Dashboard","/citizen/dashboard","grid"],["My requests","/citizen/requests","clipboard"],["New request","/citizen/requests/new","plus"],["Notifications","/citizen/notifications","bell"],["My profile","/citizen/profile","user"]] }],
+  Volunteer: [{ group: "Volunteer space", items: [["Dashboard","/volunteer/dashboard","grid"],["My assignments","/volunteer/assignments","clipboard"],["Availability","/volunteer/availability","calendar"],["My profile","/volunteer/profile","user"]] }],
   Coordinator: [
     { group: "Operations", items: [["Dashboard","/coordinator/dashboard","grid"],["Crisis events","/coordinator/crises","alert"],["Assistance requests","/coordinator/requests","clipboard"],["AI review","/coordinator/ai-review","spark"],["Resources","/coordinator/resources","box"],["Shelters","/coordinator/shelters","home"],["Volunteers","/coordinator/volunteers","users"],["Assignments","/coordinator/assignments","calendar"]] },
     { group: "Insights", items: [["Reports","/coordinator/reports","chart"],["Audit history","/coordinator/audit","history"]] }
@@ -18,7 +14,6 @@ const navigation = {
     { group: "Insights", items: [["Reports","/coordinator/reports","chart"],["Audit history","/coordinator/audit","history"]] }
   ]
 };
-
 const icons = {
   grid: '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>',
   clipboard: '<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4.5V3h6v1.5M8 10h8M8 14h8M8 18h5"/>',
@@ -35,11 +30,7 @@ const icons = {
   history: '<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/>'
 };
 function icon(name) { return `<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${icons[name] || icons.grid}</g></svg>`; }
-
-export function getNavigation(role = sessionService.getUser()?.role) {
-  return navigation[role] || [];
-}
-
+export function getNavigation(role = sessionService.getUser()?.role) { return navigation[role] || []; }
 export function sidebar() {
   const user = sessionService.getUser();
   if (!user) return "";
@@ -47,7 +38,7 @@ export function sidebar() {
   const path = (window.location.hash.replace(/^#/, "").split("?")[0] || "/").replace(/\/$/, "") || "/";
   const initials = (user.fullName || user.role || "U").split(/\s+/).slice(0,2).map(part => part[0]).join("").toUpperCase();
   return `<aside class="app-sidebar" aria-label="Primary navigation">
-    <a class="sidebar-brand" href="#/"><span class="brand-mark" aria-hidden="true">H</span><span class="brand-copy"><strong>Relief<span>Link</span></strong><small>Humanitarian operations</small></span></a>
+    <div class="sidebar-brand-row"><a class="sidebar-brand" href="#/"><span class="brand-mark" aria-hidden="true">H</span><span class="brand-copy"><strong>Relief<span>Link</span></strong><small>Humanitarian operations</small></span></a><label class="sidebar-collapse-control" for="sidebar-collapse" title="Collapse or expand navigation" aria-label="Collapse or expand navigation"><span aria-hidden="true">‹</span></label></div>
     <div class="sidebar-context"><span class="context-dot"></span><span>Operations workspace</span></div>
     <nav class="sidebar-nav">${groups.map(group => `<section class="nav-group"><h2>${escapeHtml(group.group)}</h2><ul>${group.items.map(([label,href,ico]) => {
       const active = path === href || (href !== "/coordinator/dashboard" && path.startsWith(href + "/"));
