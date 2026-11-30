@@ -77,3 +77,40 @@ tbody tr:hover { background: #fbfcfe; }
 @media (max-width: 480px) { .form-row, .form-grid, .detail-grid { grid-template-columns: 1fr; } .request-card__top { align-items: flex-start; flex-direction: column; } .profile-list div { grid-template-columns: 1fr; gap: .25rem; } .page-heading { align-items: flex-start; } .button { max-width: 100%; } }
 @keyframes spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; } }
+/* Additional reporting and dashboard components */
+.metric-grid { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: .8rem; margin-bottom: 1.2rem; }
+.metric-grid--three { grid-template-columns: repeat(3,minmax(0,1fr)); }
+.metric-card { min-width: 0; display: flex; flex-direction: column; gap: .3rem; padding: 1rem 1.05rem; border: 1px solid var(--border); border-radius: 11px; background: white; box-shadow: var(--shadow-sm); }
+.metric-label { color: var(--muted); font-size: .73rem; font-weight: 650; }
+.metric-card strong { color: var(--navy); font-size: clamp(1.4rem,2.4vw,1.9rem); line-height: 1.2; letter-spacing: -.04em; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.metric-card small { color: #98a4b2; font-size: .68rem; }
+.panel-heading-row { display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; margin-bottom: .85rem; }
+.panel-heading-row h2 { margin-bottom: .2rem; }
+.panel-heading-row p { margin: 0; font-size: .78rem; }
+.panel-highlight { color: var(--teal-dark); font-size: 1.5rem; }
+.progress-track, .bar-track { height: 9px; overflow: hidden; border-radius: 99px; background: #edf1f5; }
+.progress-track > span, .bar-track > span { display: block; height: 100%; border-radius: inherit; background: var(--teal); transition: width .25s ease; }
+.filter-form { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)) auto; align-items: end; gap: .9rem; }
+.form-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+.report-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 1rem; }
+.bar-list { display: grid; gap: .85rem; }
+.bar-row-heading { display: flex; justify-content: space-between; gap: 1rem; margin-bottom: .35rem; color: #4b5d73; font-size: .78rem; }
+.bar-row-heading strong { color: var(--navy); font-variant-numeric: tabular-nums; }
+.bar-track { height: 7px; }
+.notice { padding: 1rem; border: 1px solid var(--border); border-radius: 9px; }
+.notice p { margin: .3rem 0 0; font-size: .82rem; }
+.notice--warning { border-color: #f0dfbd; background: #fffaf0; }
+.notice--warning strong { color: #7b5a20; }
+.role-form { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 1rem; align-items: end; }
+.role-form .form-actions, .role-form #role-change-feedback { grid-column: 1/-1; }
+.safeguard-list { display: grid; gap: .65rem; margin: 0; padding-left: 1.2rem; color: #526277; font-size: .84rem; }
+.success-message { padding: .8rem 1rem; border: 1px solid #c9e9dc; border-radius: 9px; color: #176b55; background: #effaf5; }
+.success-message p { margin: .2rem 0 0; color: #427c6b; font-size: .82rem; }
+.data-timestamp { margin: .8rem 0; font-size: .72rem; }
+.profile-summary { display: flex; align-items: center; gap: 1rem; margin-bottom: 1rem; }
+.profile-summary-mark { width: 52px; height: 52px; flex: 0 0 52px; display: grid; place-items: center; border-radius: 14px; color: var(--teal-dark); background: #e5f5f2; font-weight: 800; }
+.profile-summary strong { color: var(--navy); }
+.profile-summary p { margin: .2rem 0; font-size: .82rem; }
+@media(max-width:1000px){.metric-grid{grid-template-columns:repeat(2,minmax(0,1fr));}}
+@media(max-width:700px){.report-grid{grid-template-columns:1fr;}.filter-form,.role-form{grid-template-columns:1fr;}.role-form .form-actions,.role-form #role-change-feedback{grid-column:auto;}}
+@media(max-width:420px){.metric-grid,.metric-grid--three{grid-template-columns:1fr;}.profile-summary{align-items:flex-start;}}
