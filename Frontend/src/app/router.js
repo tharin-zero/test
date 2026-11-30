@@ -25,6 +25,12 @@ export function createRouter({ outlet, onRouteError } = {}) {
   let activePage = null;
   let navigationId = 0;
 
+  function focusContent() {
+    if (typeof document === "undefined" || typeof outlet.querySelector !== "function") return;
+    const main = outlet.querySelector("#page-content");
+    main?.focus?.({ preventScroll: true });
+  }
+
   async function navigate() {
     const currentNavigation = ++navigationId;
     const rawHash = window.location.hash.replace(/^#/, "") || "/";
@@ -61,7 +67,8 @@ export function createRouter({ outlet, onRouteError } = {}) {
       const module = await route.module();
       if (currentNavigation !== navigationId) return;
       activePage = module;
-      outlet.innerHTML = pageLayout(module.render(route.params || {}), { navigation: [] });
+      outlet.innerHTML = pageLayout(module.render(route.params || {}));
+      focusContent();
       await module.init?.(route.params || {});
     } catch (error) {
       if (currentNavigation !== navigationId) return;

@@ -15,5 +15,6 @@ export const endpoints = Object.freeze({
   adminUsers: { collection: "/api/admin/users", role: (id) => `/api/admin/users/${id}/role` },
   allocations: (requestId) => `/api/requests/${requestId}/allocations`,
   audit: "/api/audit",
+  integrations: { geocode: "/api/integrations/geocode" },
   decisionSupport: "/api/decision-support"
 });

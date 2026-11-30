@@ -1,8 +1,8 @@
-# Frontend foundation
+# Frontend
 
-Vanilla JavaScript frontend foundation for the Humanitarian Crisis Management Platform. This folder is designed to be copied into the repository as `Frontend/`.
+Vanilla JavaScript frontend for the Humanitarian Crisis Management Platform. It is delivered as the `Frontend/` folder.
 
-The goal is to give every module developer the same routing, session, API, permission, component, and page-lifecycle conventions. It is intentionally a functional skeleton, not the final application design.
+The application keeps the shared routing, session, API, permission, and page-lifecycle conventions while providing a responsive, role-aware operational UI. Presentation tokens live in `src/styles/variables.css`; shared shell, navigation, tables, forms, alerts, cards, and feedback patterns live in `src/styles/` and `src/components/`.
 
 ## 1. Technology
 
@@ -11,8 +11,9 @@ The goal is to give every module developer the same routing, session, API, permi
 - Vite for local development and production bundling
 - npm for dependency management
 - Fetch API for backend communication
+- Leaflet for the citizen map-based location picker using OpenStreetMap tiles
 
-No React, Vue, Angular, Bootstrap, Tailwind, or component framework is used. Vite is the only direct development dependency.
+No React, Vue, Angular, Bootstrap, Tailwind, or component framework is used. Vite is the only build tool; Leaflet is the only runtime UI library.
 
 ## 2. Requirements and setup
 

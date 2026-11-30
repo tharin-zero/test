@@ -9,6 +9,7 @@ ASP.NET Core Web API for coordinating humanitarian assistance requests, AI-assis
 - `src/Infrastructure` — Entity Framework Core, SQL Server repositories, JWT/password infrastructure, and the rule-based urgency classifier.
 - `src/Api` — ASP.NET Core controllers, authentication, CORS, rate limiting, and API documentation.
 - `tests/Domain.Tests` — domain rule unit tests.
+- `Frontend` — Vite + Vanilla JavaScript single-page application with the responsive design system.
 - `scripts` — local development SQL scripts (do not run against production).
 
 ## Requirements
@@ -59,9 +60,45 @@ In Development, the OpenAPI document and Scalar UI are available at:
 - `http://localhost:5080/openapi/v1.json`
 - `http://localhost:5080/scalar/v1`
 
+## Run the frontend
+
+The `Frontend/` folder is a standalone Vite project using Vanilla JavaScript, HTML5, and CSS3. No UI framework or component library is required.
+
+```powershell
+cd Frontend
+npm install
+npm run dev
+```
+
+Open `http://localhost:5173`. To point the frontend at a different API origin, create `Frontend/.env.local`:
+
+```dotenv
+VITE_API_BASE_URL=http://localhost:5080
+VITE_API_TIMEOUT_MS=15000
+```
+
+The session token is held in `sessionStorage` and is cleared on logout. Roles and route guards are enforced in the frontend and again by the API.
+
+Frontend verification:
+
+```powershell
+npm test
+npm run build
+npm run preview
+```
+
+Shared presentation code lives in `Frontend/src/styles/` and `Frontend/src/components/layout/`; page modules continue to own their API calls and behaviour.
+
 ## Run tests
 
 ```powershell
+dotnet test
+```
+
+SQL Server integration tests are skipped unless `HUMANITARIAN_TEST_CONNECTION` points to a disposable test database. To run them:
+
+```powershell
+$env:HUMANITARIAN_TEST_CONNECTION = "Server=localhost\SQLEXPRESS;Database=HumanitarianPlatform_Tests;Trusted_Connection=True;TrustServerCertificate=True"
 dotnet test
 ```
 
@@ -85,6 +122,7 @@ All routes are under `/api`.
 | POST | `/requests/{id}/allocations/resource` | Coordinator/Admin | Allocate resource stock |
 | GET | `/audit` | Coordinator/Admin | Read filtered, paginated audit events |
 | PATCH | `/admin/users/{id}/role` | Admin | Change a user's role |
+| GET | `/integrations/geocode?address=...` | Authenticated | Resolve an address to coordinates for the map picker |
 
 Self-registration always creates a Citizen. Admin accounts must be provisioned through a controlled database operation; the role endpoint cannot create another Admin or change the caller's own role.
 
