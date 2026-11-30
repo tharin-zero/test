@@ -1,27 +1,27 @@
-import { authService } from "../../services/auth.service.js";
+import { sessionService } from "../../services/session.service.js";
 import { escapeHtml } from "../../utils/dom.js";
 
+const titles = [
+  ["/citizen/dashboard","Dashboard"],["/citizen/requests/new","New assistance request"],["/citizen/requests","My requests"],["/citizen/notifications","Notifications"],["/citizen/profile","My profile"],
+  ["/volunteer/dashboard","Dashboard"],["/volunteer/assignments","My assignments"],["/volunteer/availability","Availability"],["/volunteer/profile","My profile"],
+  ["/admin/dashboard","Administration"],["/admin/users","User management"],
+  ["/coordinator/dashboard","Operations overview"],["/coordinator/crises","Crisis events"],["/coordinator/requests","Assistance requests"],["/coordinator/ai-review","AI review"],["/coordinator/duplicates","Duplicate review"],["/coordinator/resources","Resource management"],["/coordinator/shelters","Shelter management"],["/coordinator/volunteers","Volunteer management"],["/coordinator/assignments","Assignments"],["/coordinator/reports","Operational reports"],["/coordinator/decision-support","Decision support"],["/coordinator/audit","Audit history"]
+];
+function pageTitle() {
+  const path = (window.location.hash.replace(/^#/, "").split("?")[0] || "/").replace(/\/$/, "") || "/";
+  const match = titles.find(([route]) => path === route || path.startsWith(route + "/"));
+  return match?.[1] || "Workspace";
+}
 export function navbar() {
-  const user = authService.getCurrentUser();
-  const coordinatorLinks = ["Coordinator", "Admin"].includes(user?.role) ? `
-    <a href="#/coordinator/dashboard">Coordination</a>
-    <a href="#/coordinator/crises">Crisis events</a>
-    <a href="#/coordinator/requests">Requests</a>
-    <a href="#/coordinator/resources">Resources</a>
-    <a href="#/coordinator/shelters">Shelters</a>
-    <a href="#/coordinator/volunteers">Volunteers</a>
-    <a href="#/coordinator/assignments">Assignments</a>
-    <a href="#/coordinator/audit">Audit</a>` : "";
-  const volunteerLinks = user?.role === "Volunteer" ? `
-    <a href="#/volunteer/dashboard">Dashboard</a>
-    <a href="#/volunteer/profile">Profile</a>
-    <a href="#/volunteer/availability">Availability</a>
-    <a href="#/volunteer/assignments">Assignments</a>` : "";
-  const citizenLinks = user?.role === "Citizen" ? `
-    <a href="#/citizen/dashboard">Dashboard</a>
-    <a href="#/citizen/requests">My requests</a>
-    <a href="#/citizen/notifications">Notifications</a>
-    <a href="#/citizen/profile">Profile</a>` : "";
-  return `<header class="site-header"><a href="#/" class="site-brand">Humanitarian Platform</a>
-    <nav aria-label="Main navigation">${user ? `${citizenLinks}${volunteerLinks}${coordinatorLinks}<span class="nav-user">${escapeHtml(user.fullName || user.role)}</span><a href="#/logout" data-logout>Log out</a>` : `<a href="#/login">Log in</a>`}</nav></header>`;
+  const user = sessionService.getUser();
+  if (!user) return `<header class="public-header"><a class="public-brand" href="#/"><span class="brand-mark">H</span>ReliefLink</a><a class="button button--primary" href="#/login">Sign in</a></header>`;
+  const initials = (user.fullName || user.role || "U").split(/\s+/).slice(0,2).map(part => part[0]).join("").toUpperCase();
+  const title = pageTitle();
+  return `<header class="topbar">
+    <div class="topbar-heading"><span class="topbar-eyebrow">HUMANITARIAN RESPONSE PLATFORM</span><h1>${escapeHtml(title)}</h1></div>
+    <div class="topbar-actions">
+      <span class="topbar-date">${escapeHtml(new Intl.DateTimeFormat(undefined,{weekday:"short",month:"short",day:"numeric"}).format(new Date()))}</span>
+      <div class="topbar-profile"><span class="avatar avatar--small">${escapeHtml(initials)}</span><span><strong>${escapeHtml(user.fullName || "Platform user")}</strong><small>${escapeHtml(user.role)}</small></span></div>
+    </div>
+  </header>`;
 }
