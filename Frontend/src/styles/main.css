@@ -3,9 +3,16 @@
 @import "./components.css";
 
 * { box-sizing: border-box; }
-body { margin: 0; min-width: 320px; line-height: 1.5; }
-a { color: inherit; }
-button, input { font: inherit; }
-h1, h2, p { margin-top: 0; }
-h1 { margin-bottom: var(--space-2); font-size: 1.6rem; }
-p { color: var(--text-muted); }
+html { min-width: 320px; scroll-behavior: smooth; }
+body { margin: 0; min-width: 320px; min-height: 100vh; line-height: 1.55; color: var(--text); background: var(--bg); }
+body, button, input, select, textarea { font-family: inherit; }
+a { color: var(--teal-dark); text-decoration: none; }
+a:hover { color: var(--navy); }
+button, input, select, textarea { font: inherit; }
+button, a, input, select, textarea { -webkit-tap-highlight-color: transparent; }
+h1, h2, h3, h4, p { margin-top: 0; }
+h1 { margin-bottom: .45rem; font-size: clamp(1.55rem, 2.5vw, 2rem); line-height: 1.2; letter-spacing: -.035em; color: var(--navy); }
+h2 { color: var(--navy); letter-spacing: -.02em; }
+p { color: var(--muted); }
+:focus-visible { outline: 3px solid rgba(15,157,138,.35); outline-offset: 2px; }
+::selection { color: white; background: var(--teal); }
